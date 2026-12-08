@@ -1,0 +1,16 @@
+bin/
+pingwatch
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+certs/*.crt
+certs/*.pem
+certs/*.key
+web/node_modules/
+web/dist/
+web/.vite/
+web/test-results/
+web/playwright-report/
+.DS_Store

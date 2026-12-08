@@ -1,0 +1,40 @@
+services:
+  pingwatch:
+    build: .
+    image: pingwatch:latest
+    container_name: pingwatch
+    restart: unless-stopped
+    # Container listens internally on unprivileged ports 8080 (HTTP) & 8443 (HTTPS) without extra capabilities.
+    # Host defaults to ports 80 & 443 (clean URLs without port numbers); override HTTP_PORT / HTTPS_PORT in .env if needed.
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${HTTP_PORT:-80}:8080"
+      - "${BIND_ADDR:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+    mem_limit: 512m
+    cpus: 2.0
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/data
+      - LISTEN_ADDR=:8080
+      - TLS_LISTEN_ADDR=:8443
+      - TLS_PUBLIC_PORT=${HTTPS_PORT:-443}
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-false}
+    volumes:
+      - pingwatch_data:/data
+      # Optional: mount a custom CA certificate bundle for internal LDAPS / StartTLS
+      # - ./certs/corp-ca.crt:/certs/corp-ca.crt:ro
+
+volumes:
+  pingwatch_data:
