@@ -22,9 +22,10 @@ vulnerability-scan:
   image:
     name: aquasec/trivy:latest
     entrypoint: [""]
+  allow_failure: true
   script:
-    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format table --exit-code 0 .
     - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format json --output trivy-report.json --exit-code 0 .
+    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format table --exit-code 1 .
   artifacts:
     paths:
       - trivy-report.json
