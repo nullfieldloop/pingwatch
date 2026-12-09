@@ -60,3 +60,9 @@ TLS_REDIRECT_HTTP=true
 cd web && npm install && npm run build && cd ..
 make run
 ```
+
+## Repositories & Issues
+- **Primary Repository (GitHub):** https://github.com/nullfieldloop/pingwatch
+- **Mirror (GitLab):** https://gitlab.com/nullfieldloop/pingwatch *(automatically mirrored from GitHub)*
+
+Please raise all bug reports, feature requests, and pull requests on **GitHub only**: https://github.com/nullfieldloop/pingwatch/issues

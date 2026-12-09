@@ -1,5 +1,7 @@
 # Contributing to PingWatch
 
+> **Note:** [GitHub (`nullfieldloop/pingwatch`)](https://github.com/nullfieldloop/pingwatch) is the primary repository; [GitLab (`nullfieldloop/pingwatch`)](https://gitlab.com/nullfieldloop/pingwatch) is an automated mirror. Please open all issues and pull requests on **GitHub only**.
+
 ## Issue Workflow
 1. **Before starting work**: Post a brief plan/assessment comment on the GitHub issue outlining the proposed approach, affected files, and test plan.
 2. **Before pushing / opening a PR**: Post an implementation & verification report comment on every addressed issue summarizing the changes and test results.
