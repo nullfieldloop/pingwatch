@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check-components:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check COMPONENTS.md freshness
+        run: python3 scripts/check_components.py
+
+  vulnerability-scan:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trivy vulnerability scan
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format table --exit-code 1 /src
+
+  frontend-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Typecheck, test, and build frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Archive web/dist
+        run: tar -czf web-dist.tar.gz web/dist
+
+  go-test-build:
+    runs-on: ubuntu-latest
+    needs: [frontend-test-build]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build frontend assets for embed
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26"
+      - name: Vet, test, and build Go binary
+        run: |
+          go vet ./...
+          go test -race -v ./...
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/pingwatch ./cmd/server
