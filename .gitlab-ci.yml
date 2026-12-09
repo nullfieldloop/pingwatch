@@ -17,6 +17,20 @@ check-components:
   script:
     - python3 scripts/check_components.py
 
+vulnerability-scan:
+  stage: test
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format table --exit-code 0 .
+    - trivy fs --scanners vuln --severity MEDIUM,HIGH,CRITICAL --format json --output trivy-report.json --exit-code 0 .
+  artifacts:
+    paths:
+      - trivy-report.json
+    expire_in: 30 days
+    when: always
+
 frontend-test-build:
   stage: test
   image: node:22-alpine
