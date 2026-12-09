@@ -8,7 +8,7 @@ stages:
   - release
 
 variables:
-  GO_VERSION: "1.23"
+  GO_VERSION: "1.26"
   NODE_VERSION: "22"
 
 check-components:
@@ -54,7 +54,7 @@ frontend-test-build:
 
 go-test-build:
   stage: build
-  image: golang:1.23-alpine
+  image: golang:1.26-alpine
   needs:
     - frontend-test-build
   before_script:
