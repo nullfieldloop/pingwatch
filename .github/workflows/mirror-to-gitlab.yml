@@ -18,6 +18,9 @@ permissions:
 
 jobs:
   mirror:
+    # Dependabot-triggered runs do not receive repository secrets (GITLAB_TOKEN), so skip them;
+    # Dependabot branches reach GitLab once merged into main.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Mirror all branches and tags to GitLab

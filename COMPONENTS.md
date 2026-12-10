@@ -51,13 +51,13 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `@playwright/test` | `^1.65.1` | End-to-end browser testing |
 | `@types/react` | `^18.3.12` | TypeScript definitions for React |
 | `@types/react-dom` | `^18.3.1` | TypeScript definitions for React DOM |
-| `@vitejs/plugin-react` | `^4.3.3` | Vite React JSX & Fast Refresh plugin |
+| `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
 | `autoprefixer` | `^10.4.20` | PostCSS vendor prefixing |
 | `postcss` | `^8.4.49` | CSS processing pipeline |
 | `tailwindcss` | `^3.4.15` | Utility-first CSS framework |
 | `typescript` | `^5.6.3` | TypeScript compiler and typechecker |
-| `vite` | `^5.4.11` | Frontend bundler and dev server |
-| `vitest` | `^2.1.8` | Frontend unit test runner |
+| `vite` | `^8.4.2` | Frontend bundler and dev server |
+| `vitest` | `^5.1.2` | Frontend unit test runner |
 
 > Transitive npm packages are locked in `web/package-lock.json` and audited via `npm audit`.
 
