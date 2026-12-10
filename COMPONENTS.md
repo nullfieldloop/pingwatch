@@ -37,7 +37,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@tanstack/react-virtual` | `^3.14.28` | Virtualized scrolling for host and history tables |
+| `@tanstack/react-virtual` | `^3.14.32` | Virtualized scrolling for host and history tables |
 | `lucide-react` | `^0.460.0` | UI icon library |
 | `react` | `^19.3.1` | Frontend UI library |
 | `react-dom` | `^19.3.1` | React DOM renderer |
@@ -48,7 +48,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@playwright/test` | `^1.65.1` | End-to-end browser testing |
+| `@playwright/test` | `^1.65.2` | End-to-end browser testing |
 | `@tailwindcss/vite` | `^4.3.5` | Tailwind CSS v4 Vite plugin (replaces PostCSS + autoprefixer) |
 | `@types/react` | `^19.3.3` | TypeScript definitions for React |
 | `@types/react-dom` | `^19.3.0` | TypeScript definitions for React DOM |
