@@ -2,7 +2,7 @@
 
 This document tracks every runtime, direct dependency, container base image, OS package, and CI/CD action used by **PingWatch** so components can be rapidly audited for CVEs and supply-chain advisories.
 
-Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_components.py), which verifies this inventory against `go.mod`, `web/package.json`, `Dockerfile`, and `.github/workflows/*.yml`.
+Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_components.py), which verifies this inventory against `go.mod`, `web/package.json`, `Dockerfile`, `.github/workflows/*.yml`, and `.gitlab-ci.yml`. Run `python3 scripts/check_components.py --write` to update versions in place; new components get a placeholder purpose to fill in.
 
 ---
 
@@ -11,8 +11,8 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | Component | Version | Source | Purpose |
 | :--- | :--- | :--- | :--- |
 | `go` | `1.26.0` | `go.mod` | Go module toolchain version |
-| `go (ci)` | `1.26` | `.gitlab-ci.yml` | GitLab CI Go toolchain |
-| `node (ci)` | `22` | `.gitlab-ci.yml` | GitLab CI Node.js runtime |
+| `go (ci)` | `1.26` | `.github/workflows/ci.yml` | GitHub Actions Go toolchain |
+| `node (ci)` | `22` | `.github/workflows/ci.yml` | GitHub Actions Node.js runtime |
 
 ---
 
@@ -86,13 +86,32 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Action | Workflow(s) | Purpose |
 | :--- | :--- | :--- |
-| `actions/checkout@v7` | `ci.yml`, `release.yml` | Repository checkout |
-| `actions/setup-node@v7` | `ci.yml` | Node.js toolchain setup and npm cache |
+| `actions/checkout@v7` | `ci.yml`, `components-sync.yml`, `release.yml` | Repository checkout |
 | `actions/setup-go@v7` | `ci.yml` | Go toolchain setup |
-| `docker/setup-qemu-action@v3` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
-| `docker/setup-buildx-action@v3` | `release.yml` | Docker Buildx setup |
-| `docker/login-action@v3` | `release.yml` | GHCR container registry authentication |
+| `actions/setup-node@v7` | `ci.yml` | Node.js toolchain setup and npm cache |
 | `docker/build-push-action@v6` | `release.yml` | Multi-arch image build and push |
+| `docker/login-action@v3` | `release.yml` | GHCR container registry authentication |
+| `docker/setup-buildx-action@v3` | `release.yml` | Docker Buildx setup |
+| `docker/setup-qemu-action@v3` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
+
+## CI Container Images
+
+| Image | Used by | Purpose |
+| :--- | :--- | :--- |
+| `aquasec/trivy:latest` | `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Filesystem vulnerability scan |
+| `docker:27` | `.gitlab-ci.yml` | GitLab mirror image release client |
+| `docker:27-dind` | `.gitlab-ci.yml` | GitLab mirror Docker-in-Docker build service |
+| `golang:1.26-alpine` | `.gitlab-ci.yml` | GitLab mirror Go test and build |
+| `node:22-alpine` | `.gitlab-ci.yml` | GitLab mirror frontend build |
+| `python:3.12-alpine` | `.gitlab-ci.yml` | GitLab mirror `COMPONENTS.md` freshness check |
+| `registry.gitlab.com/gitlab-org/release-cli:latest` | `.gitlab-ci.yml` | GitLab mirror release creation |
+
+---
+
+## Dependency Updates
+
+- **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly, grouped update PRs for npm (`web/`), Go modules, GitHub Actions and the Dockerfile, plus grouped security-update PRs.
+- **Components sync** ([`.github/workflows/components-sync.yml`](.github/workflows/components-sync.yml)) runs on Dependabot PRs: it runs `check_components.py --write`, commits any `COMPONENTS.md` change to the PR branch, and re-runs CI so the required checks report on the new commit.
 
 ---
 
@@ -101,8 +120,10 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 Run these checks locally or in CI to audit components for known vulnerabilities and verify inventory accuracy:
 
 ```bash
-# 1. Verify COMPONENTS.md matches go.mod, web/package.json, Dockerfile, and workflows
+# 1. Verify COMPONENTS.md matches go.mod, web/package.json, Dockerfile, and CI definitions
 python3 scripts/check_components.py
+#    ...or update it in place
+python3 scripts/check_components.py --write
 
 # 2. Scan Go code & modules for reachable vulnerabilities
 govulncheck ./...
