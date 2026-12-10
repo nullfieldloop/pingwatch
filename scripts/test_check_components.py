@@ -32,11 +32,11 @@ class WriteModeTest(unittest.TestCase):
     def run_cli(self, *args: str) -> int:
         return cc.main(["--root", str(self.tmp), *args])
 
-    def edit(self, rel: str, old: str, new: str) -> None:
+    def sub(self, rel: str, pattern: str, repl: str) -> None:
         path = self.tmp / rel
-        text = path.read_text()
-        self.assertIn(old, text, f"{old!r} not found in {rel}")
-        path.write_text(text.replace(old, new, 1))
+        text, n = re.subn(pattern, repl, path.read_text(), count=1, flags=re.MULTILINE)
+        self.assertEqual(n, 1, f"{pattern!r} not found in {rel}")
+        path.write_text(text)
 
     def test_repo_is_in_sync(self) -> None:
         self.assertEqual(self.run_cli(), 0)
@@ -50,16 +50,17 @@ class WriteModeTest(unittest.TestCase):
         pkg = json.loads((self.tmp / "web/package.json").read_text())
         pkg["devDependencies"]["vite"] = "^9.0.0"
         pkg["devDependencies"]["left-pad"] = "^1.3.0"  # new dependency
-        del pkg["devDependencies"]["autoprefixer"]  # removed dependency
+        removed = sorted(pkg["devDependencies"])[0]  # any existing dev dependency
+        del pkg["devDependencies"][removed]
         (self.tmp / "web/package.json").write_text(json.dumps(pkg, indent=2))
 
         go_mod = (self.tmp / "go.mod").read_text()
         go_mod = re.sub(r"(github.com/google/uuid) v\S+", r"\1 v1.7.0", go_mod)
         (self.tmp / "go.mod").write_text(go_mod)
 
-        self.edit("Dockerfile", "FROM alpine:3.21", "FROM alpine:3.23")
-        self.edit(".github/workflows/release.yml", "docker/login-action@v3", "docker/login-action@v4")
-        self.edit(".gitlab-ci.yml", "image: docker:27\n", "image: docker:28\n")
+        self.sub("Dockerfile", r"^FROM alpine:\S+", "FROM alpine:9.99")
+        self.sub(".github/workflows/release.yml", r"docker/login-action@\S+", "docker/login-action@v99")
+        self.sub(".gitlab-ci.yml", r"(?m)^(\s*image: )docker:\d+$", r"\1docker:99")
 
         self.assertEqual(self.run_cli(), 1, "check should flag the drift")
         self.assertEqual(self.run_cli("--write"), 0)
@@ -67,13 +68,13 @@ class WriteModeTest(unittest.TestCase):
 
         self.assertIn("| `vite` | `^9.0.0` | Frontend bundler and dev server |", doc)
         self.assertIn("| `github.com/google/uuid` | `v1.7.0` | UUID generation for sessions and entities |", doc)
-        self.assertIn("| `runtime` | `alpine:3.23` | Minimal non-root production runtime image |", doc)
-        self.assertIn("| `docker/login-action@v4` | `release.yml` | GHCR container registry authentication |", doc)
-        self.assertIn("| `docker:28` | `.gitlab-ci.yml` | GitLab mirror image release client |", doc)
+        self.assertIn("| `runtime` | `alpine:9.99` | Minimal non-root production runtime image |", doc)
+        self.assertIn("| `docker/login-action@v99` | `release.yml` | GHCR container registry authentication |", doc)
+        self.assertIn("| `docker:99` | `.gitlab-ci.yml` | GitLab mirror image release client |", doc)
         self.assertIn("| `docker:27-dind` | `.gitlab-ci.yml` | GitLab mirror Docker-in-Docker build service |", doc)
         self.assertIn(f"| `left-pad` | `^1.3.0` | {cc.NEW_PURPOSE} |", doc)
-        self.assertNotIn("`autoprefixer`", doc)
-        self.assertNotIn("`docker/login-action@v3`", doc)
+        self.assertNotIn(f"| `{removed}` |", doc)
+        self.assertEqual(doc.count("docker/login-action@"), 1)
 
 
 if __name__ == "__main__":
