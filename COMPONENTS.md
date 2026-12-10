@@ -12,7 +12,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | :--- | :--- | :--- | :--- |
 | `go` | `1.26.0` | `go.mod` | Go module toolchain version |
 | `go (ci)` | `1.26` | `.github/workflows/ci.yml` | GitHub Actions Go toolchain |
-| `node (ci)` | `26` | `.github/workflows/ci.yml` | GitHub Actions Node.js runtime |
+| `node (ci)` | `26` | `.github/workflows/ci.yml`, `.github/workflows/security.yml` | GitHub Actions Node.js runtime |
 
 ---
 
@@ -85,13 +85,15 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Action | Workflow(s) | Purpose |
 | :--- | :--- | :--- |
-| `actions/checkout@v7` | `ci.yml`, `dependabot-pr.yml`, `release.yml` | Repository checkout |
+| `actions/checkout@v7` | `ci.yml`, `dependabot-pr.yml`, `release.yml`, `security.yml` | Repository checkout |
 | `actions/setup-go@v7` | `ci.yml` | Go toolchain setup |
-| `actions/setup-node@v7` | `ci.yml` | Node.js toolchain setup and npm cache |
+| `actions/setup-node@v7` | `ci.yml`, `security.yml` | Node.js toolchain setup and npm cache |
 | `docker/build-push-action@v7` | `release.yml` | Multi-arch image build and push |
 | `docker/login-action@v4` | `release.yml` | GHCR container registry authentication |
 | `docker/setup-buildx-action@v4` | `release.yml` | Docker Buildx setup |
 | `docker/setup-qemu-action@v4` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
+| `github/codeql-action/upload-sarif@v4` | `security.yml` | Upload Trivy image results to GitHub code scanning |
+| `golang/govulncheck-action@v1` | `security.yml` | Reachable Go vulnerability scan (`govulncheck`) |
 
 ## CI Container Images
 
@@ -116,7 +118,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 ## Vulnerability & Drift Verification Commands
 
-Run these checks locally or in CI to audit components for known vulnerabilities and verify inventory accuracy:
+`.github/workflows/security.yml` runs `govulncheck`, `npm audit` (failing on high/critical runtime issues) and a Trivy image scan (failing on fixable high/critical issues, with SARIF results in the Security tab) on every PR, on `main`, and weekly. Run the same checks locally:
 
 ```bash
 # 1. Verify COMPONENTS.md matches go.mod, web/package.json, Dockerfile, and CI definitions
