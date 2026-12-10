@@ -110,7 +110,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 ## Dependency Updates
 
 - **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly, grouped update PRs for npm (`web/`), Go modules, GitHub Actions and the Dockerfile, plus grouped security-update PRs.
-- **Dependabot PR housekeeping** ([`.github/workflows/dependabot-pr.yml`](.github/workflows/dependabot-pr.yml)) runs on Dependabot PRs. It rewrites the title and description in a developer's voice (what changed, how big the bump is, how it's tested), keeping Dependabot's release notes in a collapsed section, via [`scripts/dependabot_pr_summary.py`](scripts/dependabot_pr_summary.py). It also runs `check_components.py --write`, commits any `COMPONENTS.md` change to the PR branch and re-runs CI so the required checks report on the new commit.
+- **Dependabot PR housekeeping** ([`.github/workflows/dependabot-pr.yml`](.github/workflows/dependabot-pr.yml)) runs on Dependabot PRs. It rewrites the title and description in a developer's voice (what changed, how big the bump is, how it's tested), keeping Dependabot's release notes in a collapsed section, via [`scripts/dependabot_pr_summary.py`](scripts/dependabot_pr_summary.py). It also runs `check_components.py --write`, commits any `COMPONENTS.md` change to the PR branch, then approves the PR's CI run for that commit (the repo requires approval for runs started by bots) so the required checks report.
 
 ---
 
