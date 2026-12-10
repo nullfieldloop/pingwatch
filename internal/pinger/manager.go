@@ -26,13 +26,17 @@ func NewManager(engine *Engine, database *db.DB, auditor *audit.Logger) *Manager
 	}
 }
 
-func (m *Manager) GetOrCreate(userID, username, role, clientIP, sessionID string) (*PingSession, error) {
+// GetOrCreate returns the user's ping session for sessionID, creating it if needed.
+// authSession is the hash of the login session the client connected with; it lets
+// CloseAuthSession stop the ping session when that login is revoked.
+func (m *Manager) GetOrCreate(userID, username, role, clientIP, sessionID, authSession string) (*PingSession, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	key := userID + ":" + sessionID
 	if existing, ok := m.sessions[key]; ok {
 		existing.ClientIP = clientIP
+		existing.authSession = authSession
 		return existing, nil
 	}
 
@@ -69,15 +73,30 @@ func (m *Manager) GetOrCreate(userID, username, role, clientIP, sessionID string
 	}
 
 	sess := NewPingSession(sessionID, userID, username, role, clientIP, m.engine, m.database.GetGuardrails)
+	sess.authSession = authSession
 	m.sessions[key] = sess
 	return sess, nil
 }
 
+// CloseUserSessions force-closes every ping session that belongs to userID.
 func (m *Manager) CloseUserSessions(userID, reason string) {
+	m.closeMatching(func(s *PingSession) bool { return s.UserID == userID }, reason)
+}
+
+// CloseAuthSession force-closes the ping sessions opened with the given login session
+// (identified by its token hash). Other logins of the same user are left running.
+func (m *Manager) CloseAuthSession(authSession, reason string) {
+	if authSession == "" {
+		return
+	}
+	m.closeMatching(func(s *PingSession) bool { return s.authSession == authSession }, reason)
+}
+
+func (m *Manager) closeMatching(match func(*PingSession) bool, reason string) {
 	m.mu.Lock()
 	toClose := make([]*PingSession, 0)
 	for k, s := range m.sessions {
-		if s.UserID == userID {
+		if match(s) {
 			toClose = append(toClose, s)
 			delete(m.sessions, k)
 		}
@@ -122,30 +141,4 @@ func (m *Manager) CloseAll() {
 	for _, s := range all {
 		s.Stop()
 	}
-}
-
-type ManagerStats struct {
-	TotalSessions    int
-	AttachedSessions int
-	RunningSessions  int
-	TotalHosts       int
-}
-
-func (m *Manager) Stats() ManagerStats {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	var st ManagerStats
-	st.TotalSessions = len(m.sessions)
-	for _, s := range m.sessions {
-		if s.IsAttached() {
-			st.AttachedSessions++
-		}
-		s.mu.Lock()
-		if s.running {
-			st.RunningSessions++
-		}
-		st.TotalHosts += len(s.hosts)
-		s.mu.Unlock()
-	}
-	return st
 }

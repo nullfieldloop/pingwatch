@@ -50,6 +50,10 @@ type PingSession struct {
 	Role     string
 	ClientIP string
 
+	// authSession is the token hash of the login this session was last attached with.
+	// Guarded by Manager.mu.
+	authSession string
+
 	engine     *Engine
 	guardrails func() db.Guardrails
 

@@ -11,6 +11,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"gitlab.com/nullfieldloop/pingwatch/internal/auth"
+	"gitlab.com/nullfieldloop/pingwatch/internal/crypto"
 	"gitlab.com/nullfieldloop/pingwatch/internal/pinger"
 )
 
@@ -38,12 +39,13 @@ func (s *Server) handleWSSession(w http.ResponseWriter, r *http.Request) {
 		sessionID = uuid.NewString()
 	}
 
-	var authCookieVal string
+	var authCookieVal, authSession string
 	if c, err := r.Cookie(auth.SessionCookieName); err == nil {
 		authCookieVal = c.Value
+		authSession = crypto.HashToken(c.Value)
 	}
 
-	sess, err := s.sessions.GetOrCreate(user.ID, user.Username, user.Role, clientIP, sessionID)
+	sess, err := s.sessions.GetOrCreate(user.ID, user.Username, user.Role, clientIP, sessionID, authSession)
 	if err != nil {
 		writeError(w, http.StatusTooManyRequests, err.Error())
 		return

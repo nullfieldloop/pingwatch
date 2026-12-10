@@ -49,6 +49,34 @@ type LDAPEnvDefaults struct {
 	DefaultRole     string
 }
 
+// Listeners is the subset of the configuration that says where the server listens.
+type Listeners struct {
+	ListenAddr    string // plain HTTP; empty when LISTEN_ADDR=off
+	TLSEnabled    bool
+	TLSListenAddr string
+}
+
+// LoadListeners reads only the listener settings (environment plus ENV_FILE). Unlike Load
+// it has no side effects, so the healthcheck command can use it safely.
+func LoadListeners() (Listeners, error) {
+	if err := LoadDotEnv(getEnv("ENV_FILE", ".env")); err != nil {
+		return Listeners{}, err
+	}
+	return listenersFromEnv(), nil
+}
+
+func listenersFromEnv() Listeners {
+	listenAddr := getEnv("LISTEN_ADDR", ":8080")
+	if strings.EqualFold(listenAddr, "off") || strings.EqualFold(listenAddr, "none") {
+		listenAddr = ""
+	}
+	return Listeners{
+		ListenAddr:    listenAddr,
+		TLSEnabled:    getEnvBool("TLS_ENABLED", true),
+		TLSListenAddr: getEnv("TLS_LISTEN_ADDR", ":8443"),
+	}
+}
+
 func Load() (*Config, error) {
 	envFile := getEnv("ENV_FILE", ".env")
 	if err := LoadDotEnv(envFile); err != nil {
@@ -78,15 +106,12 @@ func Load() (*Config, error) {
 		}
 	}
 
-	listenAddr := getEnv("LISTEN_ADDR", ":8080")
-	if strings.EqualFold(listenAddr, "off") || strings.EqualFold(listenAddr, "none") {
-		listenAddr = ""
-	}
+	listeners := listenersFromEnv()
 
 	return &Config{
-		ListenAddr:        listenAddr,
-		TLSEnabled:        getEnvBool("TLS_ENABLED", true),
-		TLSListenAddr:     getEnv("TLS_LISTEN_ADDR", ":8443"),
+		ListenAddr:        listeners.ListenAddr,
+		TLSEnabled:        listeners.TLSEnabled,
+		TLSListenAddr:     listeners.TLSListenAddr,
 		TLSPublicPort:     strings.TrimPrefix(strings.TrimSpace(os.Getenv("TLS_PUBLIC_PORT")), ":"),
 		TLSCertFile:       strings.TrimSpace(os.Getenv("TLS_CERT_FILE")),
 		TLSKeyFile:        strings.TrimSpace(os.Getenv("TLS_KEY_FILE")),

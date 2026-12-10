@@ -123,7 +123,7 @@ func TestStaleClientDetachAndManagerEviction(t *testing.T) {
 	eng := &Engine{icmp: &ICMPMux{mode: "exec"}}
 	mgr := NewManager(eng, database, audit.NewLogger(database))
 
-	s1, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab1")
+	s1, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab1", "auth-tab1")
 	if err != nil {
 		t.Fatalf("GetOrCreate tab1 failed: %v", err)
 	}
@@ -151,20 +151,20 @@ func TestStaleClientDetachAndManagerEviction(t *testing.T) {
 	}
 
 	// Open 2nd tab -> reaches MaxSessionsPerUser (2)
-	s2, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab2")
+	s2, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab2", "auth-tab2")
 	if err != nil {
 		t.Fatalf("GetOrCreate tab2 failed: %v", err)
 	}
 	cidTab2, _ := s2.AttachClient(func(OutboundMsg) {}, func() {})
 
 	// 3rd simultaneous attached tab must be rejected
-	if _, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab3"); err == nil {
+	if _, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab3", "auth-tab3"); err == nil {
 		t.Fatal("expected 3rd attached session to be rejected")
 	}
 
 	// Detach tab2 (now in grace period) -> tab3 must succeed by evicting detached tab2
 	s2.DetachClient(cidTab2, nil)
-	if _, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab3"); err != nil {
+	if _, err := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "tab3", "auth-tab3"); err != nil {
 		t.Fatalf("expected tab3 to succeed when tab2 is detached, got: %v", err)
 	}
 
@@ -324,4 +324,36 @@ func TestSubnetReverseDNSAndCache(t *testing.T) {
 	if batchCount == 0 {
 		t.Fatal("expected at least one batch_update flushing resolved hostnames")
 	}
+}
+
+func TestCloseAuthSessionOnlyClosesThatLogin(t *testing.T) {
+	database, err := db.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("Open failed: %v", err)
+	}
+	defer database.Close()
+	if err := database.MigrateAndSeed(&config.Config{AppSecretKey: "0123456789abcdef0123456789abcdef", BootstrapAdminUsr: "admin", BootstrapAdminPwd: "adminpw-test", AuthMode: "local"}, crypto.NewBox("0123456789abcdef0123456789abcdef")); err != nil {
+		t.Fatalf("MigrateAndSeed failed: %v", err)
+	}
+	mgr := NewManager(&Engine{icmp: &ICMPMux{mode: "exec"}}, database, audit.NewLogger(database))
+
+	revoked, _ := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "laptop", "login-a")
+	other, _ := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "phone", "login-b")
+	closed := make(chan struct{})
+	revoked.AttachClient(func(OutboundMsg) {}, func() { close(closed) })
+	other.AttachClient(func(OutboundMsg) {}, func() { t.Error("other login's ping session should stay open") })
+
+	mgr.CloseAuthSession("login-a", "admin_revoke")
+	select {
+	case <-closed:
+	case <-time.After(time.Second):
+		t.Fatal("revoked login's WebSocket was not closed")
+	}
+	if s, _ := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "phone", "login-b"); s != other {
+		t.Fatal("other login's ping session should be kept")
+	}
+	if s, _ := mgr.GetOrCreate("u1", "alice", "user", "127.0.0.1", "laptop", "login-c"); s == revoked {
+		t.Fatal("revoked ping session should have been removed")
+	}
+	mgr.CloseAll()
 }

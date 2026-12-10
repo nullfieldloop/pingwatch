@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/netip"
 	"strconv"
@@ -475,22 +474,25 @@ func (s *Server) handleAuditExport(w http.ResponseWriter, r *http.Request) {
 	cw.Flush()
 }
 
-func requireBrowserUIRequest(w http.ResponseWriter, r *http.Request) bool {
-	if r.Header.Get("X-Requested-With") != "PingWatch" {
-		writeError(w, http.StatusForbidden, "this endpoint is restricted to the web UI")
-		return false
-	}
-	if sfs := r.Header.Get("Sec-Fetch-Site"); sfs != "" && sfs != "same-origin" {
-		writeError(w, http.StatusForbidden, "cross-origin request rejected")
-		return false
-	}
-	return true
+// requireBrowserUI restricts a route group to requests made by the PingWatch web UI:
+// the UI always sends X-Requested-With: PingWatch, and browsers mark cross-site requests
+// with Sec-Fetch-Site. This keeps the admin API from being scripted with a stolen cookie
+// or driven from another site.
+func requireBrowserUI(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Requested-With") != "PingWatch" {
+			writeError(w, http.StatusForbidden, "this endpoint is restricted to the web UI")
+			return
+		}
+		if sfs := r.Header.Get("Sec-Fetch-Site"); sfs != "" && sfs != "same-origin" {
+			writeError(w, http.StatusForbidden, "cross-origin request rejected")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
-	if !requireBrowserUIRequest(w, r) {
-		return
-	}
 	currentToken := ""
 	if c, err := r.Cookie(auth.SessionCookieName); err == nil {
 		currentToken = c.Value
@@ -504,9 +506,6 @@ func (s *Server) handleListSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
-	if !requireBrowserUIRequest(w, r) {
-		return
-	}
 	admin := auth.UserFromContext(r.Context())
 	id := strings.TrimSpace(chi.URLParam(r, "id"))
 	if id == "" {
@@ -522,6 +521,9 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "session not found")
 		return
 	}
+	// Stop ping sessions opened with this login now instead of waiting for the next
+	// WebSocket keepalive to notice the session is gone.
+	s.sessions.CloseAuthSession(id, "admin_revoke")
 	prefix := id
 	if len(prefix) > 12 {
 		prefix = prefix[:12]
@@ -530,24 +532,4 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		"session_prefix": prefix,
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
-}
-
-func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
-	st := s.sessions.Stats()
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-	fmt.Fprintf(w, "# HELP pingwatch_sessions_total Total tracked ping sessions (attached + grace).\n")
-	fmt.Fprintf(w, "# TYPE pingwatch_sessions_total gauge\n")
-	fmt.Fprintf(w, "pingwatch_sessions_total %d\n", st.TotalSessions)
-	fmt.Fprintf(w, "# HELP pingwatch_sessions_attached Currently attached WebSocket sessions.\n")
-	fmt.Fprintf(w, "# TYPE pingwatch_sessions_attached gauge\n")
-	fmt.Fprintf(w, "pingwatch_sessions_attached %d\n", st.AttachedSessions)
-	fmt.Fprintf(w, "# HELP pingwatch_sessions_running Currently running ping sessions.\n")
-	fmt.Fprintf(w, "# TYPE pingwatch_sessions_running gauge\n")
-	fmt.Fprintf(w, "pingwatch_sessions_running %d\n", st.RunningSessions)
-	fmt.Fprintf(w, "# HELP pingwatch_monitored_hosts Total hosts across all sessions.\n")
-	fmt.Fprintf(w, "# TYPE pingwatch_monitored_hosts gauge\n")
-	fmt.Fprintf(w, "pingwatch_monitored_hosts %d\n", st.TotalHosts)
-	fmt.Fprintf(w, "# HELP pingwatch_icmp_mode_info Active ICMP engine mode.\n")
-	fmt.Fprintf(w, "# TYPE pingwatch_icmp_mode_info gauge\n")
-	fmt.Fprintf(w, "pingwatch_icmp_mode_info{mode=%q} 1\n", s.engine.ICMPMode())
 }

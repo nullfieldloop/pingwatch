@@ -2,10 +2,13 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -23,6 +26,33 @@ type Preset struct {
 	OwnerUserID string `json:"owner_user_id"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+}
+
+// Preset size limits. raw_hosts is the pasted host list, so it gets the most room; the
+// request body limit (maxJSONBodyBytes) still applies on top of these.
+const (
+	maxPresetNameChars        = 100
+	maxPresetDescriptionChars = 500
+	maxPresetRawHostsBytes    = 256 * 1024
+	maxPresetOptionsJSONBytes = 16 * 1024
+	maxPersonalPresetsPerUser = 100
+)
+
+// validatePresetFields returns a user-facing message when a preset field is out of bounds.
+func validatePresetFields(name, description, rawHosts, optionsJSON string) string {
+	switch {
+	case utf8.RuneCountInString(name) > maxPresetNameChars:
+		return fmt.Sprintf("preset name must be at most %d characters", maxPresetNameChars)
+	case utf8.RuneCountInString(description) > maxPresetDescriptionChars:
+		return fmt.Sprintf("preset description must be at most %d characters", maxPresetDescriptionChars)
+	case len(rawHosts) > maxPresetRawHostsBytes:
+		return fmt.Sprintf("preset host list must be at most %d KB", maxPresetRawHostsBytes/1024)
+	case len(optionsJSON) > maxPresetOptionsJSONBytes:
+		return fmt.Sprintf("preset options must be at most %d KB", maxPresetOptionsJSONBytes/1024)
+	case !json.Valid([]byte(optionsJSON)):
+		return "preset options must be valid JSON"
+	}
+	return ""
 }
 
 func presetModifyError(user *auth.User, scope, ownerID, verb string) string {
@@ -88,6 +118,21 @@ func (s *Server) handleCreatePreset(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.OptionsJSON == "" {
 		req.OptionsJSON = "{}"
+	}
+	if msg := validatePresetFields(req.Name, req.Description, req.RawHosts, req.OptionsJSON); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
+	if scope == "personal" {
+		var count int
+		if err := s.db.QueryRow(`SELECT COUNT(*) FROM presets WHERE scope = 'personal' AND owner_user_id = ?`, user.ID).Scan(&count); err != nil {
+			writeInternalError(w, "failed to count presets", err)
+			return
+		}
+		if count >= maxPersonalPresetsPerUser {
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("you can have at most %d personal presets; delete one first", maxPersonalPresetsPerUser))
+			return
+		}
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -159,6 +204,10 @@ func (s *Server) handleUpdatePreset(w http.ResponseWriter, r *http.Request) {
 		existing.Scope = "shared"
 	} else if req.Scope == "personal" {
 		existing.Scope = "personal"
+	}
+	if msg := validatePresetFields(existing.Name, existing.Description, existing.RawHosts, existing.OptionsJSON); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
 	}
 	existing.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 

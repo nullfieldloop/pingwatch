@@ -16,7 +16,8 @@ def record(name, ok, detail=""):
 
 def req(method, path, body=None, cookie=None, headers=None):
     c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=10)
-    h = {"Content-Type": "application/json"}
+    # The web UI sends X-Requested-With on every API call; /api/admin/* requires it.
+    h = {"Content-Type": "application/json", "X-Requested-With": "PingWatch"}
     if cookie:
         h["Cookie"] = f"piv_session={cookie}"
     if headers:
@@ -597,12 +598,27 @@ def run(data_dir):
            f"lo_ptr={lo_ptr.get('resolved_hostname')!r} desc={lo_ptr.get('description')!r} unres={unres_ptr.get('resolved_hostname')!r}")
     ws_ptr.close()
 
-    # Prometheus metrics endpoint (admin only)
-    c_m = http.client.HTTPConnection("127.0.0.1", PORT)
-    c_m.request("GET", "/api/admin/metrics", headers={"Cookie": f"piv_session={admin}"})
-    r_m = c_m.getresponse(); body_m = r_m.read().decode()
-    record("admin /api/admin/metrics returns Prometheus gauges",
-           r_m.status == 200 and "pingwatch_sessions_total" in body_m, f"st={r_m.status}")
+    # The Prometheus metrics endpoint was removed
+    st_m, _, _ = req("GET", "/api/admin/metrics", cookie=admin)
+    record("/api/admin/metrics is removed (404)", st_m == 404, f"st={st_m}")
+
+    # Admin API only answers the web UI (X-Requested-With, same-origin)
+    st_nh, _, _ = req("GET", "/api/admin/users", cookie=admin, headers={"X-Requested-With": "curl"})
+    st_xs, _, _ = req("GET", "/api/admin/users", cookie=admin, headers={"Sec-Fetch-Site": "cross-site"})
+    record("admin API rejects non-UI and cross-site requests (403)", st_nh == 403 and st_xs == 403, f"no-ui={st_nh} cross-site={st_xs}")
+
+    # Revoking a login from the admin console closes that login's WebSocket right away,
+    # without touching the admin's own session
+    st, _, admin2 = req("POST", "/api/auth/login", {"username": "admin", "password": "adminpw-e2e"})
+    wr = WS(admin2, "revoke-tab"); wr.recv()
+    _, mine, _ = req("GET", "/api/admin/sessions", cookie=admin2)
+    sid2 = next(x["id"] for x in mine["sessions"] if x["is_current"])
+    st_rv, _, _ = req("DELETE", f"/api/admin/sessions/{sid2}", cookie=admin)
+    closed = wr.wait_for(lambda m: m["type"] in ("__close__", "__eof__"), timeout=3.0)
+    st_me1, _, _ = req("GET", "/api/auth/me", cookie=admin)
+    wr.close()
+    record("admin session revoke closes that login's WebSocket immediately",
+           st_rv == 200 and closed is not None and st_me1 == 200, f"revoke={st_rv} closed={closed} admin_me={st_me1}")
 
     wd = WS(dave_tok, "dave-tab"); wd.recv()
     st, _, _ = req("PATCH", f"/api/admin/users/{dave_id}", {"enabled": False, "role": "user"}, admin)
@@ -671,7 +687,7 @@ def run(data_dir):
     actions = sorted({it["action"] for it in d["items"]})
     expected = {"login_success", "login_failed", "user_create", "preset_save", "ping_hosts_set", "ping_start", "ping_stop", "settings_update", "logout"}
     record("audit log captures key actions", expected.issubset(set(actions)), f"{actions}")
-    c = http.client.HTTPConnection("127.0.0.1", PORT); c.request("GET", "/api/admin/audit/export?format=csv", headers={"Cookie": f"piv_session={admin}"})
+    c = http.client.HTTPConnection("127.0.0.1", PORT); c.request("GET", "/api/admin/audit/export?format=csv", headers={"Cookie": f"piv_session={admin}", "X-Requested-With": "PingWatch"})
     r = c.getresponse(); body = r.read().decode()
     record("audit CSV export", r.status == 200 and body.startswith("id,timestamp,username"), f"{r.status} lines={body.count(chr(10))}")
 

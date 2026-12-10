@@ -59,6 +59,7 @@ func TestForcedAdminPasswordChangeFlow(t *testing.T) {
 			t.Fatalf("new request: %v", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Requested-With", "PingWatch") // as the web UI sends
 		if cookie != nil {
 			req.AddCookie(cookie)
 		}
