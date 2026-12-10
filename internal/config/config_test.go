@@ -276,3 +276,33 @@ func TestEnsureTLSCertNeverOverwritesUserProvidedCert(t *testing.T) {
 		}
 	})
 }
+
+func TestTrustProxyHeadersDefaultsFalse(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("DATA_DIR", tmp)
+	t.Setenv("ENV_FILE", filepath.Join(tmp, "missing.env"))
+	t.Setenv("APP_SECRET_KEY", "0123456789abcdef0123456789abcdef")
+	t.Setenv("TRUST_PROXY_HEADERS", "")
+	_ = os.Unsetenv("TRUST_PROXY_HEADERS")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load failed: %v", err)
+	}
+	if cfg.TrustProxyHeaders {
+		t.Fatal("expected TRUST_PROXY_HEADERS to default to false")
+	}
+}
+
+func TestLoadFailsWhenGeneratedSecretCannotBePersisted(t *testing.T) {
+	tmp := t.TempDir()
+	// A directory at the secret path makes the read fail (so a key is generated) and the write fail.
+	if err := os.Mkdir(filepath.Join(tmp, ".secret.key"), 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	t.Setenv("DATA_DIR", tmp)
+	t.Setenv("ENV_FILE", filepath.Join(tmp, "missing.env"))
+	t.Setenv("APP_SECRET_KEY", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected Load to fail when .secret.key cannot be written")
+	}
+}

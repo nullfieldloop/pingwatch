@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -71,7 +72,9 @@ func Load() (*Config, error) {
 				return nil, err
 			}
 			secret = hex.EncodeToString(buf)
-			_ = os.WriteFile(secretPath, []byte(secret+"\n"), 0o600)
+			if err := os.WriteFile(secretPath, []byte(secret+"\n"), 0o600); err != nil {
+				return nil, fmt.Errorf("persist generated APP_SECRET_KEY to %s (set APP_SECRET_KEY or make DATA_DIR writable): %w", secretPath, err)
+			}
 		}
 	}
 
@@ -92,7 +95,7 @@ func Load() (*Config, error) {
 		TLSRedirectHTTP:   getEnvBool("TLS_REDIRECT_HTTP", true),
 		DataDir:           dataDir,
 		AppSecretKey:      secret,
-		TrustProxyHeaders: getEnvBool("TRUST_PROXY_HEADERS", true),
+		TrustProxyHeaders: getEnvBool("TRUST_PROXY_HEADERS", false),
 		BootstrapAdminUsr:        getEnv("BOOTSTRAP_ADMIN_USER", "admin"),
 		BootstrapAdminPwd:        strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")),
 		ForceAdminPasswordChange: getEnvBool("FORCE_ADMIN_PASSWORD_CHANGE", false),

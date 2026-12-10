@@ -122,12 +122,12 @@ func AuthenticateLDAP(cfg db.AuthConfig, box *crypto.Box, username, password str
 		return nil, fmt.Errorf("user search failed: %w", err)
 	}
 	if len(sr.Entries) != 1 {
-		return nil, errors.New("invalid username or password")
+		return nil, ErrInvalidCredentials
 	}
 
 	entry := sr.Entries[0]
 	if err := conn.Bind(entry.DN, password); err != nil {
-		return nil, errors.New("invalid username or password")
+		return nil, ErrInvalidCredentials
 	}
 
 	displayName := entry.GetAttributeValue(cfg.DisplayNameAttr)
@@ -137,7 +137,7 @@ func AuthenticateLDAP(cfg db.AuthConfig, box *crypto.Box, username, password str
 	groups := collectGroups(conn, cfg, entry)
 	role, allowed := MapGroupsToRole(groups, cfg.AdminGroups, cfg.UserGroups, cfg.DefaultRole)
 	if !allowed {
-		return nil, errors.New("user is not in an authorized LDAP group")
+		return nil, ErrLDAPGroupDenied
 	}
 
 	return &LDAPUserResult{

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -15,6 +16,28 @@ import (
 )
 
 const SessionCookieName = "piv_session"
+
+// Login errors that are safe to show to unauthenticated clients. Any other error
+// returned by Login (LDAP connectivity, bind, search or database failures) is internal
+// and must be logged server-side instead of being echoed back; see PublicLoginError.
+var (
+	ErrCredentialsRequired = errors.New("username and password are required")
+	ErrInvalidCredentials  = errors.New("invalid username or password")
+	ErrAccountDisabled     = errors.New("account is disabled")
+	ErrLDAPGroupDenied     = errors.New("user is not in an authorized LDAP group")
+)
+
+// PublicLoginError maps a Login error to a message that is safe to return to the client.
+// It reports whether err was a known public error; unknown errors map to the generic
+// invalid-credentials message.
+func PublicLoginError(err error) (string, bool) {
+	for _, pub := range []error{ErrCredentialsRequired, ErrInvalidCredentials, ErrAccountDisabled, ErrLDAPGroupDenied} {
+		if errors.Is(err, pub) {
+			return pub.Error(), true
+		}
+	}
+	return ErrInvalidCredentials.Error(), false
+}
 
 type User struct {
 	ID                 string  `json:"id"`
@@ -40,7 +63,7 @@ func NewService(database *db.DB, box *crypto.Box) *Service {
 func (s *Service) Login(username, password, ipAddr, userAgent string) (*User, string, error) {
 	username = strings.TrimSpace(username)
 	if username == "" || password == "" {
-		return nil, "", errors.New("username and password are required")
+		return nil, "", ErrCredentialsRequired
 	}
 
 	authCfg := s.db.GetAuthConfig()
@@ -80,10 +103,10 @@ func (s *Service) Login(username, password, ipAddr, userAgent string) (*User, st
 		if authErr != nil {
 			return nil, "", authErr
 		}
-		return nil, "", errors.New("invalid username or password")
+		return nil, "", ErrInvalidCredentials
 	}
 	if !user.Enabled {
-		return nil, "", errors.New("account is disabled")
+		return nil, "", ErrAccountDisabled
 	}
 
 	token, err := s.createSession(user.ID, ipAddr, userAgent)
@@ -109,11 +132,11 @@ func (s *Service) authenticateLocal(username, password string) (*User, error) {
 	).Scan(&u.ID, &u.Username, &u.DisplayName, &hash, &u.Role, &u.AuthSource, &enabled, &mustChange, &u.CreatedAt, &lastLogin)
 	if err != nil {
 		crypto.DummyPasswordCheck(password)
-		return nil, errors.New("invalid username or password")
+		return nil, ErrInvalidCredentials
 	}
 	// Check password before revealing account-disabled state to prevent user enumeration
 	if !crypto.CheckPassword(hash, password) {
-		return nil, errors.New("invalid username or password")
+		return nil, ErrInvalidCredentials
 	}
 	u.Enabled = enabled == 1
 	u.MustChangePassword = mustChange == 1
@@ -122,7 +145,7 @@ func (s *Service) authenticateLocal(username, password string) (*User, error) {
 		u.LastLoginAt = &v
 	}
 	if !u.Enabled {
-		return nil, errors.New("account is disabled")
+		return nil, ErrAccountDisabled
 	}
 	return &u, nil
 }
@@ -132,7 +155,14 @@ func (s *Service) upsertLDAPUser(res *LDAPUserResult) (*User, error) {
 	var id string
 	var enabled int
 	var createdAt string
-	err := s.db.QueryRow(`SELECT id, enabled, created_at FROM users WHERE username = ?`, res.Username).Scan(&id, &enabled, &createdAt)
+	var source string
+	err := s.db.QueryRow(`SELECT id, enabled, created_at, auth_source FROM users WHERE username = ?`, res.Username).Scan(&id, &enabled, &createdAt, &source)
+	if err == nil && source != "ldap" {
+		// Never let a directory account adopt (and re-role) an existing local account that
+		// happens to share its username, e.g. the bootstrap "admin".
+		slog.Warn("ldap login rejected: username belongs to a non-LDAP account", "username", res.Username, "auth_source", source)
+		return nil, ErrInvalidCredentials
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		id = uuid.NewString()
 		_, err = s.db.Exec(
@@ -157,7 +187,7 @@ func (s *Service) upsertLDAPUser(res *LDAPUserResult) (*User, error) {
 	}
 
 	_, err = s.db.Exec(
-		`UPDATE users SET display_name = ?, role = ?, auth_source = 'ldap', updated_at = ? WHERE id = ?`,
+		`UPDATE users SET display_name = ?, role = ?, updated_at = ? WHERE id = ? AND auth_source = 'ldap'`,
 		res.DisplayName, res.Role, now, id,
 	)
 	if err != nil {

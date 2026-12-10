@@ -233,7 +233,7 @@ def main():
     data_dir = tempfile.mkdtemp(prefix="piv-e2e-")
     env = dict(os.environ, DATA_DIR=data_dir, ENV_FILE=os.path.join(data_dir, "nonexistent.env"),
                LISTEN_ADDR=HOST, TLS_ENABLED="false", BOOTSTRAP_ADMIN_USER="admin",
-               BOOTSTRAP_ADMIN_PASSWORD="adminpw", TRUST_PROXY_HEADERS="false")
+               BOOTSTRAP_ADMIN_PASSWORD="adminpw-e2e", TRUST_PROXY_HEADERS="false")
     log_path = os.path.join(data_dir, "server.log")
     log = open(log_path, "w")
     proc = subprocess.Popen([BIN], env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -287,9 +287,9 @@ def run(data_dir):
     record("/api/auth/me without cookie -> 401", st == 401, f"{st}")
     st, d, _ = req("POST", "/api/auth/login", {"username": "admin", "password": "wrong"})
     record("login with bad password -> 401", st == 401, f"{st} {d}")
-    st, d, admin = req("POST", "/api/auth/login", {"username": "admin", "password": "adminpw"})
+    st, d, admin = req("POST", "/api/auth/login", {"username": "admin", "password": "adminpw-e2e"})
     record("admin login -> 200 + HttpOnly cookie", st == 200 and admin and d["user"]["role"] == "admin", f"{st}")
-    st, d, _ = req("POST", "/api/auth/login", {"username": "ADMIN", "password": "adminpw"})
+    st, d, _ = req("POST", "/api/auth/login", {"username": "ADMIN", "password": "adminpw-e2e"})
     record("username lookup is case-insensitive", st == 200, f"{st}")
 
     # ---------- Admin user mgmt + RBAC ----------

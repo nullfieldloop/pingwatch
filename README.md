@@ -47,10 +47,12 @@ TLS_REDIRECT_HTTP=true
 ```
 
 ## Production Security Notes
-- Always set explicit `BOOTSTRAP_ADMIN_PASSWORD` and `APP_SECRET_KEY` values in `.env` (if `BOOTSTRAP_ADMIN_PASSWORD` is omitted on first boot, a random password is logged once to stdout).
+- Set `APP_SECRET_KEY` in `.env` (otherwise one is generated and persisted to `<DATA_DIR>/.secret.key`; startup fails if it cannot be written). Leave `BOOTSTRAP_ADMIN_PASSWORD` blank to have a random password logged once to stdout, or set a strong one; blank, short (< 8 chars) or known example passwords force a password change on first login.
 - Local passwords enforce 8–72 characters, are hashed with `bcrypt` (cost 12), use constant-time dummy hashing on unknown usernames to reduce enumeration, and revoke existing sessions on password reset or self-service change (`POST /api/auth/change-password`).
 - `<DATA_DIR>` is locked to `0700` and `pingwatch.db` / TLS private keys to `0600`.
-- `docker-compose.yml` binds `127.0.0.1:8080:8080` by default with `read_only: true`, `no-new-privileges:true`, `cap_drop: [ALL]`, `cap_add: [NET_RAW]`, and memory/CPU limits. Either enable native TLS (`TLS_ENABLED=true` + expose `8443:8443`) or place Nginx/Traefik/Caddy in front with `TRUST_PROXY_HEADERS=true`.
+- `docker-compose.yml` publishes host ports `80`/`443` on `${BIND_ADDR:-0.0.0.0}` by default (set `BIND_ADDR=127.0.0.1` to restrict to localhost) with `read_only: true`, `no-new-privileges:true`, `cap_drop: [ALL]`, `cap_add: [NET_RAW]`, and memory/CPU limits. Either enable native TLS (`TLS_ENABLED=true` + expose `8443:8443`) or place Nginx/Traefik/Caddy in front with `TRUST_PROXY_HEADERS=true`.
+- `TRUST_PROXY_HEADERS` defaults to `false`. Enable it only behind a trusted reverse proxy that is the sole route to PingWatch; the client IP is then taken from the right-most `X-Forwarded-For` entry (the address your proxy appends), so client-supplied entries cannot bypass login rate limiting or forge audit IPs.
+- LDAP logins never take over an existing local account with the same username, and internal LDAP/database errors are logged server-side rather than returned to the login form.
 - Standard security headers (`Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`, and `Strict-Transport-Security` over HTTPS) are enabled automatically, with a 1 MiB JSON request body cap.
 - Target CIDR allowlists and blocklists (defaulting to blocking `169.254.0.0/16` cloud metadata) are enforced after DNS resolution and configurable in **Admin → LDAP & Limits**.
 - Built-in two-tier login rate limiting (10 failures / 5 min per IP+username, 30 failures / 5 min per IP), automatic purging of expired sessions and audit logs (default 90-day retention), structured JSON logs (`LOG_FORMAT=json|text`), and admin-only Prometheus metrics at `GET /api/admin/metrics`.
