@@ -68,7 +68,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | :--- | :--- | :--- |
 | `web-builder` | `node:26-alpine` | Builds static React/Vite frontend assets |
 | `go-builder` | `golang:1.26-alpine` | Compiles static Go binary with embedded UI |
-| `runtime` | `alpine:3.21` | Minimal non-root production runtime image |
+| `runtime` | `alpine:3.25` | Minimal non-root production runtime image |
 
 ## Alpine Runtime Packages (`Dockerfile`)
 
