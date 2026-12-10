@@ -89,10 +89,10 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `actions/checkout@v7` | `ci.yml`, `components-sync.yml`, `release.yml` | Repository checkout |
 | `actions/setup-go@v7` | `ci.yml` | Go toolchain setup |
 | `actions/setup-node@v7` | `ci.yml` | Node.js toolchain setup and npm cache |
-| `docker/build-push-action@v6` | `release.yml` | Multi-arch image build and push |
-| `docker/login-action@v3` | `release.yml` | GHCR container registry authentication |
-| `docker/setup-buildx-action@v3` | `release.yml` | Docker Buildx setup |
-| `docker/setup-qemu-action@v3` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
+| `docker/build-push-action@v7` | `release.yml` | Multi-arch image build and push |
+| `docker/login-action@v4` | `release.yml` | GHCR container registry authentication |
+| `docker/setup-buildx-action@v4` | `release.yml` | Docker Buildx setup |
+| `docker/setup-qemu-action@v4` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
 
 ## CI Container Images
 
