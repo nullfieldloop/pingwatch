@@ -37,7 +37,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@tanstack/react-virtual` | `^3.14.28` | Virtualized scrolling for host and history tables |
+| `@tanstack/react-virtual` | `^3.14.32` | Virtualized scrolling for host and history tables |
 | `lucide-react` | `^0.460.0` | UI icon library |
 | `react` | `^19.3.1` | Frontend UI library |
 | `react-dom` | `^19.3.1` | React DOM renderer |
@@ -48,7 +48,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@playwright/test` | `^1.65.1` | End-to-end browser testing |
+| `@playwright/test` | `^1.65.2` | End-to-end browser testing |
 | `@tailwindcss/vite` | `^4.3.5` | Tailwind CSS v4 Vite plugin (replaces PostCSS + autoprefixer) |
 | `@types/react` | `^19.3.3` | TypeScript definitions for React |
 | `@types/react-dom` | `^19.3.0` | TypeScript definitions for React DOM |
@@ -85,7 +85,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Action | Workflow(s) | Purpose |
 | :--- | :--- | :--- |
-| `actions/checkout@v7` | `ci.yml`, `components-sync.yml`, `release.yml` | Repository checkout |
+| `actions/checkout@v7` | `ci.yml`, `dependabot-pr.yml`, `release.yml` | Repository checkout |
 | `actions/setup-go@v7` | `ci.yml` | Go toolchain setup |
 | `actions/setup-node@v7` | `ci.yml` | Node.js toolchain setup and npm cache |
 | `docker/build-push-action@v6` | `release.yml` | Multi-arch image build and push |
@@ -110,7 +110,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 ## Dependency Updates
 
 - **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly, grouped update PRs for npm (`web/`), Go modules, GitHub Actions and the Dockerfile, plus grouped security-update PRs.
-- **Components sync** ([`.github/workflows/components-sync.yml`](.github/workflows/components-sync.yml)) runs on Dependabot PRs: it runs `check_components.py --write`, commits any `COMPONENTS.md` change to the PR branch, and re-runs CI so the required checks report on the new commit.
+- **Dependabot PR housekeeping** ([`.github/workflows/dependabot-pr.yml`](.github/workflows/dependabot-pr.yml)) runs on Dependabot PRs. It rewrites the title and description in a developer's voice (what changed, how big the bump is, how it's tested), keeping Dependabot's release notes in a collapsed section, via [`scripts/dependabot_pr_summary.py`](scripts/dependabot_pr_summary.py). It also runs `check_components.py --write`, commits any `COMPONENTS.md` change to the PR branch, then approves the PR's CI run for that commit (the repo requires approval for runs started by bots) so the required checks report.
 
 ---
 
