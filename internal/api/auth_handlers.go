@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -123,8 +124,12 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.loginLimiter.recordFailure(userKey)
 		s.loginLimiter.recordFailure(ipKey)
+		publicMsg, known := auth.PublicLoginError(err)
+		if !known {
+			slog.Error("login failed with internal error", "username", req.Username, "client_ip", clientIP, "err", err)
+		}
 		s.auditor.Record("", req.Username, "", clientIP, "login_failed", "", "Login failed: "+err.Error(), map[string]any{"username": req.Username})
-		writeError(w, http.StatusUnauthorized, err.Error())
+		writeError(w, http.StatusUnauthorized, publicMsg)
 		return
 	}
 	s.loginLimiter.reset(userKey)

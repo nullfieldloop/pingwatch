@@ -150,8 +150,9 @@ func (d *DB) MigrateAndSeed(cfg *config.Config, box *crypto.Box) error {
 			pwd = hex.EncodeToString(buf)
 			slog.Warn("bootstrap admin created with generated password (password change required on first login)", "username", cfg.BootstrapAdminUsr, "generated_password", pwd)
 		} else {
-			if len(pwd) < crypto.MinPasswordLength {
-				slog.Warn("bootstrap admin password is shorter than recommended minimum; change it after first login", "username", cfg.BootstrapAdminUsr, "min_length", crypto.MinPasswordLength)
+			if len(pwd) < crypto.MinPasswordLength || isKnownDefaultAdminPassword(pwd) {
+				mustChange = 1
+				slog.Warn("bootstrap admin password is too short or a published example value; password change required on first login", "username", cfg.BootstrapAdminUsr, "min_length", crypto.MinPasswordLength)
 			}
 			slog.Info("created initial admin user from environment", "username", cfg.BootstrapAdminUsr, "must_change_password", mustChange == 1)
 		}
@@ -287,4 +288,17 @@ func (d *DB) SaveAuthConfig(ac AuthConfig, updatedBy string) error {
 		string(b), now, updatedBy,
 	)
 	return err
+}
+
+// knownDefaultAdminPasswords are example values that have shipped in .env.example or the
+// docs. A bootstrap admin seeded with one of them is forced to change it on first login.
+var knownDefaultAdminPasswords = []string{"changeme-admin-password", "changeme", "admin", "password"}
+
+func isKnownDefaultAdminPassword(pwd string) bool {
+	for _, v := range knownDefaultAdminPasswords {
+		if strings.EqualFold(pwd, v) {
+			return true
+		}
+	}
+	return false
 }

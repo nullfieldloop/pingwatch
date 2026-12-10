@@ -53,7 +53,7 @@ func TestAdminUserLifecycleAndSettingsAPI(t *testing.T) {
 		DataDir:           tmp,
 		AppSecretKey:      "0123456789abcdef0123456789abcdef",
 		BootstrapAdminUsr: "admin",
-		BootstrapAdminPwd: "adminpw",
+		BootstrapAdminPwd: "adminpw-test",
 		AuthMode:          "local",
 	}
 	box := crypto.NewBox(cfg.AppSecretKey)
@@ -108,7 +108,7 @@ func TestAdminUserLifecycleAndSettingsAPI(t *testing.T) {
 	_ = respH.Body.Close()
 
 	// Admin login
-	resp, _ := doReq("POST", "/api/auth/login", map[string]string{"username": "admin", "password": "adminpw"}, nil)
+	resp, _ := doReq("POST", "/api/auth/login", map[string]string{"username": "admin", "password": "adminpw-test"}, nil)
 	if resp.StatusCode != http.StatusOK || len(resp.Cookies()) == 0 {
 		t.Fatalf("admin login failed: %d", resp.StatusCode)
 	}

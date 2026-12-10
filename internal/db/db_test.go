@@ -62,3 +62,34 @@ func TestOpenMigrateAndSettingsRoundTrip(t *testing.T) {
 		t.Fatalf("unexpected auth config after save: %+v", ac2)
 	}
 }
+
+func TestBootstrapAdminWeakPasswordForcesChange(t *testing.T) {
+	cases := []struct {
+		pwd        string
+		wantChange int
+	}{
+		{"short", 1},
+		{"changeme-admin-password", 1},
+		{"", 1},
+		{"A-Strong-Bootstrap-Pass-9", 0},
+	}
+	for _, tc := range cases {
+		tmp := t.TempDir()
+		database, err := Open(tmp)
+		if err != nil {
+			t.Fatalf("Open failed: %v", err)
+		}
+		cfg := &config.Config{DataDir: tmp, BootstrapAdminUsr: "admin", BootstrapAdminPwd: tc.pwd, AuthMode: "local"}
+		if err := database.MigrateAndSeed(cfg, crypto.NewBox("test-secret")); err != nil {
+			t.Fatalf("MigrateAndSeed(%q) failed: %v", tc.pwd, err)
+		}
+		var mc int
+		if err := database.QueryRow(`SELECT must_change_password FROM users WHERE username='admin'`).Scan(&mc); err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		if mc != tc.wantChange {
+			t.Errorf("bootstrap password %q: must_change_password=%d, want %d", tc.pwd, mc, tc.wantChange)
+		}
+		_ = database.Close()
+	}
+}
