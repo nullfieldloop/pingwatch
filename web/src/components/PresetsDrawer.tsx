@@ -58,7 +58,7 @@ export const PresetsDrawer: React.FC<Props> = ({ user, currentRawHosts, onClose,
           <div className="flex items-center gap-2 font-semibold text-sm">
             <Bookmark className="h-4 w-4 text-blue-500" /> Host Presets
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
         </div>
 
         <form onSubmit={saveCurrent} className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-2 text-xs">
@@ -68,20 +68,20 @@ export const PresetsDrawer: React.FC<Props> = ({ user, currentRawHosts, onClose,
             onChange={(e) => setName(e.target.value)}
             placeholder="Preset name (e.g. Core Routers)"
             required
-            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+            className="w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
           />
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Optional description"
-            className="w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+            className="w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
           />
           <div className="flex items-center justify-between">
             {user.role === 'admin' ? (
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value as 'personal' | 'shared')}
-                className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1"
+                className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1"
               >
                 <option value="personal">Personal</option>
                 <option value="shared">Shared (Team)</option>
@@ -89,7 +89,7 @@ export const PresetsDrawer: React.FC<Props> = ({ user, currentRawHosts, onClose,
             ) : (
               <span className="text-slate-400">Scope: Personal</span>
             )}
-            <button type="submit" className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium">
+            <button type="submit" className="px-3 py-1.5 rounded-sm bg-blue-600 hover:bg-blue-500 text-white font-medium">
               Save Preset
             </button>
           </div>
@@ -113,12 +113,12 @@ export const PresetsDrawer: React.FC<Props> = ({ user, currentRawHosts, onClose,
                     onLoadPreset(p.raw_hosts);
                     onClose();
                   }}
-                  className="px-2.5 py-1 rounded text-xs bg-blue-600/15 text-blue-600 dark:text-blue-400 hover:bg-blue-600/25 font-medium"
+                  className="px-2.5 py-1 rounded-sm text-xs bg-blue-600/15 text-blue-600 dark:text-blue-400 hover:bg-blue-600/25 font-medium"
                 >
                   Load
                 </button>
                 {(p.owner_user_id === user.id || user.role === 'admin') && (
-                  <button onClick={() => del(p.id)} className="p-1 rounded text-slate-400 hover:text-rose-500">
+                  <button onClick={() => del(p.id)} className="p-1 rounded-sm text-slate-400 hover:text-rose-500">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}

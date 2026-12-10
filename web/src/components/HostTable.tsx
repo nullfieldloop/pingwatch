@@ -268,12 +268,12 @@ const GroupRow = React.memo<GroupRowProps>(
           <span className="font-semibold text-blue-600 dark:text-blue-400">{groupName}</span>
           <span className="text-[11px] text-slate-400">({count})</span>
           {upCount > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium">
               {upCount} up
             </span>
           )}
           {downCount > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium">
               {downCount} down
             </span>
           )}
