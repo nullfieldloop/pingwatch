@@ -2,6 +2,8 @@ package pinger
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"fmt"
 	"net"
 	"os"
@@ -24,6 +26,7 @@ type icmpReply struct {
 
 type pendingEcho struct {
 	sentAt time.Time
+	dst    net.IP // the probed address; replies must come from (or quote) it
 	ch     chan icmpReply
 }
 
@@ -41,7 +44,7 @@ type ICMPMux struct {
 func NewICMPMux() *ICMPMux {
 	m := &ICMPMux{
 		mode:    "exec",
-		echoID:  os.Getpid() & 0xffff,
+		echoID:  randomEchoID(),
 		pending: make(map[uint32]*pendingEcho),
 	}
 
@@ -139,7 +142,7 @@ func (m *ICMPMux) PingWithPayload(ctx context.Context, ip net.IP, timeout time.D
 	ch := make(chan icmpReply, 1)
 	sentAt := time.Now()
 	m.mu.Lock()
-	m.pending[key] = &pendingEcho{sentAt: sentAt, ch: ch}
+	m.pending[key] = &pendingEcho{sentAt: sentAt, dst: ip, ch: ch}
 	m.mu.Unlock()
 
 	defer func() {
@@ -227,14 +230,14 @@ func (m *ICMPMux) readLoop4() {
 			v := cm.TTL
 			ttlPtr = &v
 		}
-		replyIP := addrIPString(peer)
+		peerIP := addrIP(peer)
 		switch rm.Type {
 		case ipv4.ICMPTypeEchoReply:
 			if echo, ok := rm.Body.(*icmp.Echo); ok {
 				if m.mode == "raw" && echo.ID != m.echoID {
 					continue
 				}
-				m.dispatch(echo.ID, echo.Seq, replyIP, ttlPtr, "Succeeded", true)
+				m.dispatch(echo.ID, echo.Seq, peerIP, peerIP, ttlPtr, "Succeeded", true)
 			}
 		case ipv4.ICMPTypeDestinationUnreachable:
 			status := "Destination Unreachable"
@@ -244,30 +247,33 @@ func (m *ICMPMux) readLoop4() {
 				status = "Destination Host Unreachable"
 			}
 			if du, ok := rm.Body.(*icmp.DstUnreach); ok {
-				m.dispatchInnerV4(du.Data, replyIP, ttlPtr, status)
+				m.dispatchInnerV4(du.Data, peerIP, ttlPtr, status)
 			}
 		case ipv4.ICMPTypeTimeExceeded:
 			if te, ok := rm.Body.(*icmp.TimeExceeded); ok {
-				m.dispatchInnerV4(te.Data, replyIP, ttlPtr, "TTL Expired")
+				m.dispatchInnerV4(te.Data, peerIP, ttlPtr, "TTL Expired")
 			}
 		}
 	}
 }
 
-func (m *ICMPMux) dispatchInnerV4(data []byte, replyIP string, ttlPtr *int, status string) {
+// dispatchInnerV4 handles ICMP errors (unreachable, TTL expired). These come from a router,
+// not the target, so the quoted original packet's destination is what must match the probe.
+func (m *ICMPMux) dispatchInnerV4(data []byte, peerIP net.IP, ttlPtr *int, status string) {
 	if len(data) < 28 {
 		return
 	}
 	ihl := int(data[0]&0x0f) * 4
-	if len(data) < ihl+8 {
+	if ihl < 20 || len(data) < ihl+8 {
 		return
 	}
+	innerDst := net.IP(data[16:20])
 	inner, err := icmp.ParseMessage(1, data[ihl:])
 	if err != nil {
 		return
 	}
 	if echo, ok := inner.Body.(*icmp.Echo); ok {
-		m.dispatch(echo.ID, echo.Seq, replyIP, ttlPtr, status, false)
+		m.dispatch(echo.ID, echo.Seq, peerIP, innerDst, ttlPtr, status, false)
 	}
 }
 
@@ -291,19 +297,22 @@ func (m *ICMPMux) readLoop6() {
 			v := cm.HopLimit
 			ttlPtr = &v
 		}
-		replyIP := addrIPString(peer)
+		peerIP := addrIP(peer)
 		if rm.Type == ipv6.ICMPTypeEchoReply {
 			if echo, ok := rm.Body.(*icmp.Echo); ok {
 				if m.mode == "raw" && echo.ID != m.echoID {
 					continue
 				}
-				m.dispatch(echo.ID, echo.Seq, replyIP, ttlPtr, "Succeeded", true)
+				m.dispatch(echo.ID, echo.Seq, peerIP, peerIP, ttlPtr, "Succeeded", true)
 			}
 		}
 	}
 }
 
-func (m *ICMPMux) dispatch(id, seq int, replyIP string, ttl *int, status string, ok bool) {
+// dispatch delivers a reply to the waiting probe. probed is the address the reply is about
+// (the sender for echo replies, the quoted destination for errors); it must equal the probe's
+// target, so a reply from another host that happens to carry a matching id/seq is ignored.
+func (m *ICMPMux) dispatch(id, seq int, from, probed net.IP, ttl *int, status string, ok bool) {
 	// In udp mode the kernel may rewrite echo.ID, so fall back to matching seq if exact key misses
 	key := (uint32(id) << 16) | uint32(seq)
 	m.mu.RLock()
@@ -313,27 +322,40 @@ func (m *ICMPMux) dispatch(id, seq int, replyIP string, ttl *int, status string,
 		p = m.pending[key2]
 	}
 	m.mu.RUnlock()
-	if p == nil {
+	if p == nil || probed == nil || !p.dst.Equal(probed) {
 		return
 	}
 	select {
-	case p.ch <- icmpReply{replyIP: replyIP, ttl: ttl, status: status, ok: ok, rtt: time.Since(p.sentAt)}:
+	case p.ch <- icmpReply{replyIP: ipString(from), ttl: ttl, status: status, ok: ok, rtt: time.Since(p.sentAt)}:
 	default:
 	}
 }
 
-func addrIPString(a net.Addr) string {
+func addrIP(a net.Addr) net.IP {
 	switch v := a.(type) {
 	case *net.IPAddr:
-		return v.IP.String()
+		return v.IP
 	case *net.UDPAddr:
-		return v.IP.String()
-	default:
-		if a == nil {
-			return ""
-		}
-		return a.String()
+		return v.IP
 	}
+	return nil
+}
+
+func ipString(ip net.IP) string {
+	if ip == nil {
+		return ""
+	}
+	return ip.String()
+}
+
+// randomEchoID picks the ICMP identifier for this process. The PID is 1 in most containers,
+// so it would collide between instances sharing a host network and is trivially guessable.
+func randomEchoID() int {
+	var b [2]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return os.Getpid() & 0xffff
+	}
+	return int(binary.BigEndian.Uint16(b[:]))
 }
 
 func roundMs(d time.Duration) float64 {
