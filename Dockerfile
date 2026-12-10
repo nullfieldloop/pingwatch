@@ -33,6 +33,7 @@ ENV LISTEN_ADDR=:8080 \
 USER appuser
 WORKDIR /data
 EXPOSE 8080 8443
+# Probes whichever listener is enabled (HTTP, or HTTPS when LISTEN_ADDR=off).
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/healthz || exit 1
+    CMD ["/usr/local/bin/pingwatch", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/pingwatch"]

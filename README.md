@@ -25,7 +25,7 @@ The container runs as non-root `appuser` (`uid 1000`) and automatically selects 
 3. **`exec`** — Automatic fallback to system `ping` (useful for unprivileged local development).
 
 ## Native HTTP & HTTPS Configuration (`.env`)
-PingWatch automatically loads `.env` from the working directory (or `ENV_FILE=/path/to/.env`; existing OS environment variables always take precedence). **HTTPS with HTTP → HTTPS `308` redirect is enabled by default** (auto-generating an ECDSA P-256 self-signed cert in `<DATA_DIR>/tls/` if no custom cert is provided, while keeping `/healthz` responsive on HTTP for Docker healthchecks):
+PingWatch automatically loads `.env` from the working directory (or `ENV_FILE=/path/to/.env`; existing OS environment variables always take precedence). **HTTPS with HTTP → HTTPS `308` redirect is enabled by default** (auto-generating an ECDSA P-256 self-signed cert in `<DATA_DIR>/tls/` if no custom cert is provided, while keeping `/healthz` responsive on HTTP):
 
 ```dotenv
 # Default mode: HTTPS on :8443 + HTTP :8080 -> HTTPS 308 redirect
@@ -55,7 +55,7 @@ TLS_REDIRECT_HTTP=true
 - LDAP logins never take over an existing local account with the same username, and internal LDAP/database errors are logged server-side rather than returned to the login form.
 - Standard security headers (`Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`, and `Strict-Transport-Security` over HTTPS) are enabled automatically, with a 1 MiB JSON request body cap.
 - Target CIDR allowlists and blocklists (defaulting to blocking `169.254.0.0/16` cloud metadata) are enforced after DNS resolution and configurable in **Admin → LDAP & Limits**.
-- Built-in two-tier login rate limiting (10 failures / 5 min per IP+username, 30 failures / 5 min per IP), automatic purging of expired sessions and audit logs (default 90-day retention), structured JSON logs (`LOG_FORMAT=json|text`), and admin-only Prometheus metrics at `GET /api/admin/metrics`.
+- Built-in two-tier login rate limiting (10 failures / 5 min per IP+username, 30 failures / 5 min per IP), automatic purging of expired sessions and audit logs (default 90-day retention), and structured JSON logs (`LOG_FORMAT=json|text`). The container `HEALTHCHECK` runs `pingwatch healthcheck`, which probes `/healthz` on HTTP or, with `LISTEN_ADDR=off`, on HTTPS.
 
 ## Local Development
 ```bash
