@@ -42,7 +42,7 @@ export const LatencySparkline = React.memo<Props>(({ records, avgMs }) => {
       <svg
         width={width}
         height={height}
-        className="rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70"
+        className="rounded-sm border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70"
         onMouseLeave={() => setHoverIdx(null)}
       >
         {avgY !== null && (
@@ -71,7 +71,7 @@ export const LatencySparkline = React.memo<Props>(({ records, avgMs }) => {
         ))}
       </svg>
       {hovered && (
-        <div className="absolute right-0 -top-11 z-20 whitespace-nowrap rounded bg-slate-900 text-slate-100 text-[11px] px-2 py-1 shadow-lg border border-slate-700 pointer-events-none">
+        <div className="absolute right-0 -top-11 z-20 whitespace-nowrap rounded-sm bg-slate-900 text-slate-100 text-[11px] px-2 py-1 shadow-lg border border-slate-700 pointer-events-none">
           {fmtTime(hovered.r.sent_on)} · {hovered.r.succeeded ? `${fmtMs(hovered.r.ping_ms)} ms` : hovered.r.status}
           {hovered.r.ttl !== null ? ` · TTL ${hovered.r.ttl}` : ''}
         </div>

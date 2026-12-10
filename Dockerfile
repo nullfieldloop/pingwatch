@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: Build React + Vite + Tailwind frontend
-FROM node:22-alpine AS web-builder
+FROM node:26-alpine AS web-builder
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
@@ -20,7 +20,7 @@ COPY --from=web-builder /src/web/dist ./web/dist
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/pingwatch ./cmd/server
 
 # Stage 3: Minimal non-root runtime image
-FROM alpine:3.21
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates iputils-ping libcap tzdata \
     && addgroup -g 1000 -S appuser \
     && adduser -u 1000 -S -G appuser -h /data appuser \

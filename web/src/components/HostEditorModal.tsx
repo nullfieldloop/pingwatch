@@ -65,7 +65,7 @@ export const HostEditorModal: React.FC<Props> = ({
       <div className="w-full max-w-2xl rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
           <h2 className="text-sm font-semibold">Edit Hosts & Subnets (PingWatch Syntax)</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800">
+          <button onClick={onClose} className="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -75,7 +75,7 @@ export const HostEditorModal: React.FC<Props> = ({
             <select
               value={quickMode}
               onChange={(e) => setQuickMode(e.target.value as 'cidr' | 'range' | 'tcp' | 'http')}
-              className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"
+              className="rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"
             >
               <option value="cidr">CIDR Subnet</option>
               <option value="range">IPv4 Range</option>
@@ -100,26 +100,26 @@ export const HostEditorModal: React.FC<Props> = ({
                       ? 'https://example.com/health'
                       : 'server.local'
               }
-              className="flex-1 min-w-[140px] rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 font-mono"
+              className="flex-1 min-w-[140px] rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 font-mono"
             />
             {quickMode === 'tcp' && (
               <input
                 value={quickPort}
                 onChange={(e) => setQuickPort(e.target.value)}
                 placeholder="443"
-                className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 font-mono"
+                className="w-16 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 font-mono"
               />
             )}
             <input
               value={quickDesc}
               onChange={(e) => setQuickDesc(e.target.value)}
               placeholder="Optional description"
-              className="w-36 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"
+              className="w-36 rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1"
             />
             <button
               type="button"
               onClick={appendQuick}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium"
             >
               <Plus className="h-3.5 w-3.5" /> Add
             </button>
@@ -140,7 +140,7 @@ export const HostEditorModal: React.FC<Props> = ({
             onChange={(e) => setText(e.target.value)}
             rows={12}
             placeholder={SAMPLE_HOSTS}
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -149,7 +149,7 @@ export const HostEditorModal: React.FC<Props> = ({
                 <input type="checkbox" checked={autoGroup} onChange={(e) => setAutoGroup(e.target.checked)} />
                 Auto-group ungrouped CIDR subnets
               </label>
-              <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                 <Upload className="h-3.5 w-3.5" /> Import .txt
                 <input type="file" accept=".txt,text/plain" onChange={handleFile} className="hidden" />
               </label>

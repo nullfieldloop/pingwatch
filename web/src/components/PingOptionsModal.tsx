@@ -17,7 +17,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
       <div className="w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
           <h2 className="text-sm font-semibold">Ping Options</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
         </div>
         <div className="p-4 space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
@@ -34,7 +34,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
                     setForm({ ...form, interval_ms: Math.max(guardrails.min_interval_ms, Math.round(sec * 1000)) });
                   }
                 }}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+                className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
               />
             </label>
             <label className="block">
@@ -45,7 +45,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
                 max={30000}
                 value={form.timeout_ms}
                 onChange={(e) => setForm({ ...form, timeout_ms: Number(e.target.value) })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+                className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
               />
             </label>
           </div>
@@ -55,7 +55,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
               <select
                 value={form.ip_version}
                 onChange={(e) => setForm({ ...form, ip_version: e.target.value as PingOptions['ip_version'] })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+                className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
               >
                 <option value="auto">Auto (Prefer IPv4)</option>
                 <option value="ipv4">IPv4 Only</option>
@@ -70,7 +70,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
                 max={guardrails.max_history_per_host}
                 value={form.history_buffer}
                 onChange={(e) => setForm({ ...form, history_buffer: Number(e.target.value) })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+                className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
               />
             </label>
           </div>
@@ -88,7 +88,7 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
                     setForm({ ...form, payload_size: Math.min(1472, Math.max(8, Math.round(v))) });
                   }
                 }}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+                className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
               />
             </label>
           </div>
