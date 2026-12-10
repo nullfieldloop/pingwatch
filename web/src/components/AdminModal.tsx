@@ -204,14 +204,14 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                 {t === 'settings' ? 'LDAP & Limits' : t === 'audit' ? 'Audit Logs' : t === 'sessions' ? 'Active Sessions' : 'Users'}
               </button>
             ))}
-            <button onClick={onClose} className="p-1 ml-2 rounded hover:bg-slate-200 dark:hover:bg-slate-800">
+            <button onClick={onClose} className="p-1 ml-2 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
         <div className="flex-1 overflow-auto p-4 text-xs">
-          {msg && <div className="mb-3 px-3 py-2 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">{msg}</div>}
+          {msg && <div className="mb-3 px-3 py-2 rounded-sm bg-blue-500/10 text-blue-600 dark:text-blue-400">{msg}</div>}
 
           {tab === 'sessions' && (
             <div className="space-y-3">
@@ -219,7 +219,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                 <span className="text-slate-500">Active authenticated user sessions ({sessions.length})</span>
                 <button
                   onClick={loadSessions}
-                  className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Refresh
                 </button>
@@ -247,7 +247,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                         <td className="py-1.5 font-mono text-[11px]">
                           {s.id.slice(0, 10)}…
                           {s.is_current && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
                               Current
                             </span>
                           )}
@@ -260,7 +260,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                         <td className="text-right">
                           <button
                             onClick={() => revokeSession(s)}
-                            className="px-2 py-0.5 rounded text-rose-500 border border-rose-500/40 hover:bg-rose-500/10"
+                            className="px-2 py-0.5 rounded-sm text-rose-500 border border-rose-500/40 hover:bg-rose-500/10"
                           >
                             Revoke
                           </button>
@@ -276,14 +276,14 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
           {tab === 'users' && (
             <div className="space-y-4">
               <form onSubmit={createUser} className="grid grid-cols-5 gap-2 items-end p-3 rounded-lg border border-slate-200 dark:border-slate-800">
-                <input placeholder="Username" required value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
-                <input placeholder="Display Name" value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
-                <input type="password" placeholder="Password (min 8)" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
-                <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
+                <input placeholder="Username" required value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
+                <input placeholder="Display Name" value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
+                <input type="password" placeholder="Password (min 8)" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
+                <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5">
                   <option value="user">User</option>
                   <option value="admin">Admin</option>
                 </select>
-                <button type="submit" className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium">Add Local User</button>
+                <button type="submit" className="px-3 py-1.5 rounded-sm bg-blue-600 hover:bg-blue-500 text-white font-medium">Add Local User</button>
               </form>
 
               {resetTarget && (
@@ -296,10 +296,10 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                     placeholder="New password (min 8 chars)"
                     value={resetPwd}
                     onChange={(e) => setResetPwd(e.target.value)}
-                    className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1"
+                    className="rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1"
                   />
-                  <button type="submit" className="px-3 py-1 rounded bg-blue-600 text-white font-medium">Save</button>
-                  <button type="button" onClick={() => { setResetTarget(null); setResetPwd(''); }} className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700">Cancel</button>
+                  <button type="submit" className="px-3 py-1 rounded-sm bg-blue-600 text-white font-medium">Save</button>
+                  <button type="button" onClick={() => { setResetTarget(null); setResetPwd(''); }} className="px-2 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Cancel</button>
                 </form>
               )}
 
@@ -325,7 +325,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                         <select
                           value={u.role}
                           onChange={(e) => changeRole(u, e.target.value as 'admin' | 'user')}
-                          className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 text-xs"
+                          className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-1.5 py-0.5 text-xs"
                         >
                           <option value="user">user</option>
                           <option value="admin">admin</option>
@@ -339,15 +339,15 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                       <td className="font-mono text-[11px]">{fmtTime(u.last_login_at)}</td>
                       <td className="text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <button onClick={() => toggleUser(u)} className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                          <button onClick={() => toggleUser(u)} className="px-2 py-0.5 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                             {u.enabled ? 'Disable' : 'Enable'}
                           </button>
                           {u.auth_source === 'local' && (
-                            <button onClick={() => { setResetTarget(u); setResetPwd(''); }} title="Reset password" className="p-1 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <button onClick={() => { setResetTarget(u); setResetPwd(''); }} title="Reset password" className="p-1 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                               <KeyRound className="h-3.5 w-3.5" />
                             </button>
                           )}
-                          <button onClick={() => deleteUser(u)} title="Delete user" className="p-1 rounded border border-slate-300 dark:border-slate-700 text-rose-500 hover:bg-rose-500/10">
+                          <button onClick={() => deleteUser(u)} title="Delete user" className="p-1 rounded-sm border border-slate-300 dark:border-slate-700 text-rose-500 hover:bg-rose-500/10">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -363,44 +363,44 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
             <div className="space-y-5">
               <div className="grid grid-cols-3 gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                 <div className="col-span-3 font-semibold text-sm">Session Guardrails</div>
-                <label>Max Hosts / Session<input type="number" value={guardrails.max_hosts_per_session} onChange={(e) => setGuardrails({ ...guardrails, max_hosts_per_session: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Min Interval (ms)<input type="number" value={guardrails.min_interval_ms} onChange={(e) => setGuardrails({ ...guardrails, min_interval_ms: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Max Sessions / User<input type="number" value={guardrails.max_sessions_per_user} onChange={(e) => setGuardrails({ ...guardrails, max_sessions_per_user: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Disconnect Grace (s)<input type="number" value={guardrails.disconnect_grace_seconds} onChange={(e) => setGuardrails({ ...guardrails, disconnect_grace_seconds: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Max History / Host<input type="number" value={guardrails.max_history_per_host} onChange={(e) => setGuardrails({ ...guardrails, max_history_per_host: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Max Concurrent Probes<input type="number" value={guardrails.max_concurrent_probes_per_session} onChange={(e) => setGuardrails({ ...guardrails, max_concurrent_probes_per_session: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Audit Retention (days, 0=keep all)<input type="number" min={0} value={guardrails.audit_retention_days} onChange={(e) => setGuardrails({ ...guardrails, audit_retention_days: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label className="col-span-2">Allowed Target CIDRs (CSV, blank=allow all)<input placeholder="e.g. 10.0.0.0/8, 192.168.0.0/16" value={(guardrails.allowed_cidrs || []).join(', ')} onChange={(e) => setGuardrails({ ...guardrails, allowed_cidrs: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 font-mono" /></label>
-                <label className="col-span-3">Blocked Target CIDRs (CSV, evaluated before allowlist)<input placeholder="e.g. 169.254.0.0/16" value={(guardrails.blocked_cidrs || []).join(', ')} onChange={(e) => setGuardrails({ ...guardrails, blocked_cidrs: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 font-mono" /></label>
+                <label>Max Hosts / Session<input type="number" value={guardrails.max_hosts_per_session} onChange={(e) => setGuardrails({ ...guardrails, max_hosts_per_session: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Min Interval (ms)<input type="number" value={guardrails.min_interval_ms} onChange={(e) => setGuardrails({ ...guardrails, min_interval_ms: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Max Sessions / User<input type="number" value={guardrails.max_sessions_per_user} onChange={(e) => setGuardrails({ ...guardrails, max_sessions_per_user: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Disconnect Grace (s)<input type="number" value={guardrails.disconnect_grace_seconds} onChange={(e) => setGuardrails({ ...guardrails, disconnect_grace_seconds: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Max History / Host<input type="number" value={guardrails.max_history_per_host} onChange={(e) => setGuardrails({ ...guardrails, max_history_per_host: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Max Concurrent Probes<input type="number" value={guardrails.max_concurrent_probes_per_session} onChange={(e) => setGuardrails({ ...guardrails, max_concurrent_probes_per_session: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Audit Retention (days, 0=keep all)<input type="number" min={0} value={guardrails.audit_retention_days} onChange={(e) => setGuardrails({ ...guardrails, audit_retention_days: Number(e.target.value) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label className="col-span-2">Allowed Target CIDRs (CSV, blank=allow all)<input placeholder="e.g. 10.0.0.0/8, 192.168.0.0/16" value={(guardrails.allowed_cidrs || []).join(', ')} onChange={(e) => setGuardrails({ ...guardrails, allowed_cidrs: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 font-mono" /></label>
+                <label className="col-span-3">Blocked Target CIDRs (CSV, evaluated before allowlist)<input placeholder="e.g. 169.254.0.0/16" value={(guardrails.blocked_cidrs || []).join(', ')} onChange={(e) => setGuardrails({ ...guardrails, blocked_cidrs: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 font-mono" /></label>
               </div>
 
               <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                 <div className="col-span-2 font-semibold text-sm">Authentication & LDAP / Active Directory {ldapLocked && '(Locked by env)'}</div>
                 <label>Auth Mode
-                  <select disabled={ldapLocked} value={authCfg.auth_mode} onChange={(e) => setAuthCfg({ ...authCfg, auth_mode: e.target.value as AuthConfigMasked['auth_mode'] })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
+                  <select disabled={ldapLocked} value={authCfg.auth_mode} onChange={(e) => setAuthCfg({ ...authCfg, auth_mode: e.target.value as AuthConfigMasked['auth_mode'] })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
                     <option value="local">Local Only</option>
                     <option value="ldap">LDAP Only</option>
                     <option value="both">Local + LDAP</option>
                   </select>
                 </label>
-                <label>LDAP URL<input disabled={ldapLocked} placeholder="ldaps://dc.corp.local:636" value={authCfg.ldap_url} onChange={(e) => setAuthCfg({ ...authCfg, ldap_url: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Bind DN<input disabled={ldapLocked} value={authCfg.bind_dn} onChange={(e) => setAuthCfg({ ...authCfg, bind_dn: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Bind Password {authCfg.has_bind_password ? '(stored)' : ''}<input disabled={ldapLocked} type="password" placeholder="Leave blank to keep existing" value={authCfg.bind_password || ''} onChange={(e) => setAuthCfg({ ...authCfg, bind_password: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>User Base DN<input disabled={ldapLocked} value={authCfg.user_base_dn} onChange={(e) => setAuthCfg({ ...authCfg, user_base_dn: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>User Filter<input disabled={ldapLocked} value={authCfg.user_filter} onChange={(e) => setAuthCfg({ ...authCfg, user_filter: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Display Name Attr<input disabled={ldapLocked} value={authCfg.display_name_attr} onChange={(e) => setAuthCfg({ ...authCfg, display_name_attr: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Group Attribute<input disabled={ldapLocked} value={authCfg.group_attr} onChange={(e) => setAuthCfg({ ...authCfg, group_attr: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Group Base DN<input disabled={ldapLocked} placeholder="Optional (for OpenLDAP posixGroup)" value={authCfg.group_base_dn} onChange={(e) => setAuthCfg({ ...authCfg, group_base_dn: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Group Filter<input disabled={ldapLocked} value={authCfg.group_filter} onChange={(e) => setAuthCfg({ ...authCfg, group_filter: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Admin Groups (CSV)<input disabled={ldapLocked} value={authCfg.admin_groups.join(', ')} onChange={(e) => setAuthCfg({ ...authCfg, admin_groups: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
-                <label>Allowed User Groups (CSV)<input disabled={ldapLocked} value={authCfg.user_groups.join(', ')} onChange={(e) => setAuthCfg({ ...authCfg, user_groups: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>LDAP URL<input disabled={ldapLocked} placeholder="ldaps://dc.corp.local:636" value={authCfg.ldap_url} onChange={(e) => setAuthCfg({ ...authCfg, ldap_url: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Bind DN<input disabled={ldapLocked} value={authCfg.bind_dn} onChange={(e) => setAuthCfg({ ...authCfg, bind_dn: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Bind Password {authCfg.has_bind_password ? '(stored)' : ''}<input disabled={ldapLocked} type="password" placeholder="Leave blank to keep existing" value={authCfg.bind_password || ''} onChange={(e) => setAuthCfg({ ...authCfg, bind_password: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>User Base DN<input disabled={ldapLocked} value={authCfg.user_base_dn} onChange={(e) => setAuthCfg({ ...authCfg, user_base_dn: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>User Filter<input disabled={ldapLocked} value={authCfg.user_filter} onChange={(e) => setAuthCfg({ ...authCfg, user_filter: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Display Name Attr<input disabled={ldapLocked} value={authCfg.display_name_attr} onChange={(e) => setAuthCfg({ ...authCfg, display_name_attr: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Group Attribute<input disabled={ldapLocked} value={authCfg.group_attr} onChange={(e) => setAuthCfg({ ...authCfg, group_attr: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Group Base DN<input disabled={ldapLocked} placeholder="Optional (for OpenLDAP posixGroup)" value={authCfg.group_base_dn} onChange={(e) => setAuthCfg({ ...authCfg, group_base_dn: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Group Filter<input disabled={ldapLocked} value={authCfg.group_filter} onChange={(e) => setAuthCfg({ ...authCfg, group_filter: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Admin Groups (CSV)<input disabled={ldapLocked} value={authCfg.admin_groups.join(', ')} onChange={(e) => setAuthCfg({ ...authCfg, admin_groups: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Allowed User Groups (CSV)<input disabled={ldapLocked} value={authCfg.user_groups.join(', ')} onChange={(e) => setAuthCfg({ ...authCfg, user_groups: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
                 <label>Default LDAP Role (when Allowed Groups empty)
-                  <select disabled={ldapLocked} value={authCfg.default_ldap_role} onChange={(e) => setAuthCfg({ ...authCfg, default_ldap_role: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
+                  <select disabled={ldapLocked} value={authCfg.default_ldap_role} onChange={(e) => setAuthCfg({ ...authCfg, default_ldap_role: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
                     <option value="user">user</option>
                     <option value="admin">admin</option>
                   </select>
                 </label>
-                <label>Custom CA Cert Path<input disabled={ldapLocked} placeholder="/certs/corp-ca.crt" value={authCfg.ca_cert_file} onChange={(e) => setAuthCfg({ ...authCfg, ca_cert_file: e.target.value })} className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
+                <label>Custom CA Cert Path<input disabled={ldapLocked} placeholder="/certs/corp-ca.crt" value={authCfg.ca_cert_file} onChange={(e) => setAuthCfg({ ...authCfg, ca_cert_file: e.target.value })} className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" /></label>
                 <div className="col-span-2 flex items-center gap-4 pt-1">
                   <label className="flex items-center gap-1.5"><input disabled={ldapLocked} type="checkbox" checked={authCfg.start_tls} onChange={(e) => setAuthCfg({ ...authCfg, start_tls: e.target.checked })} /> StartTLS</label>
                   <label className="flex items-center gap-1.5"><input disabled={ldapLocked} type="checkbox" checked={authCfg.skip_tls_verify} onChange={(e) => setAuthCfg({ ...authCfg, skip_tls_verify: e.target.checked })} /> Skip TLS Verify</label>
@@ -409,14 +409,14 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <input placeholder="Optional test username" value={ldapTestUser} onChange={(e) => setLdapTestUser(e.target.value)} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5" />
-                  <button type="button" onClick={testLDAP} className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Test LDAP Connection</button>
+                  <input placeholder="Optional test username" value={ldapTestUser} onChange={(e) => setLdapTestUser(e.target.value)} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5" />
+                  <button type="button" onClick={testLDAP} className="px-3 py-1.5 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Test LDAP Connection</button>
                 </div>
-                <button type="button" onClick={saveSettings} className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium">Save Settings</button>
+                <button type="button" onClick={saveSettings} className="px-4 py-1.5 rounded-sm bg-blue-600 hover:bg-blue-500 text-white font-medium">Save Settings</button>
               </div>
 
               {ldapTestResult && (
-                <div className="p-3 rounded border border-slate-200 dark:border-slate-800 space-y-1 font-mono text-[11px]">
+                <div className="p-3 rounded-sm border border-slate-200 dark:border-slate-800 space-y-1 font-mono text-[11px]">
                   {ldapTestResult.steps.map((s, i) => (
                     <div key={i} className={s.ok ? 'text-emerald-500' : 'text-rose-500'}>
                       [{s.ok ? 'OK' : 'FAIL'}] {s.step}: {s.detail}
@@ -431,20 +431,20 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <input value={auditQuery} onChange={(e) => setAuditQuery(e.target.value)} placeholder="Search summary / IP..." className="w-44 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
-                  <input value={auditUser} onChange={(e) => setAuditUser(e.target.value)} placeholder="Username" className="w-28 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
-                  <select value={auditAction} onChange={(e) => setAuditAction(e.target.value)} className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
+                  <input value={auditQuery} onChange={(e) => setAuditQuery(e.target.value)} placeholder="Search summary / IP..." className="w-44 rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
+                  <input value={auditUser} onChange={(e) => setAuditUser(e.target.value)} placeholder="Username" className="w-28 rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
+                  <select value={auditAction} onChange={(e) => setAuditAction(e.target.value)} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1">
                     {AUDIT_ACTIONS.map((a) => (
                       <option key={a || 'all'} value={a}>{a || 'All actions'}</option>
                     ))}
                   </select>
-                  <input type="date" value={auditFrom} onChange={(e) => setAuditFrom(e.target.value)} title="From date" className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
-                  <input type="date" value={auditTo} onChange={(e) => setAuditTo(e.target.value)} title="To date" className="rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
-                  <button onClick={() => loadAudit(1)} className="px-3 py-1 rounded bg-blue-600 text-white">Filter</button>
+                  <input type="date" value={auditFrom} onChange={(e) => setAuditFrom(e.target.value)} title="From date" className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
+                  <input type="date" value={auditTo} onChange={(e) => setAuditTo(e.target.value)} title="To date" className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1" />
+                  <button onClick={() => loadAudit(1)} className="px-3 py-1 rounded-sm bg-blue-600 text-white">Filter</button>
                 </div>
                 <div className="flex gap-2">
-                  <a href={`/api/admin/audit/export?format=csv&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700">Export CSV</a>
-                  <a href={`/api/admin/audit/export?format=json&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700">Export JSON</a>
+                  <a href={`/api/admin/audit/export?format=csv&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export CSV</a>
+                  <a href={`/api/admin/audit/export?format=json&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export JSON</a>
                 </div>
               </div>
               <table className="w-full border-collapse">
@@ -472,10 +472,10 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
               <div className="flex items-center justify-between pt-2 text-slate-500">
                 <span>Showing {auditItems.length} of {auditTotal} entries (page {auditPage} of {totalPages})</span>
                 <div className="flex items-center gap-1.5">
-                  <button disabled={auditPage <= 1} onClick={() => loadAudit(auditPage - 1)} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40">
+                  <button disabled={auditPage <= 1} onClick={() => loadAudit(auditPage - 1)} className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 dark:border-slate-700 disabled:opacity-40">
                     <ChevronLeft className="h-3.5 w-3.5" /> Prev
                   </button>
-                  <button disabled={auditPage >= totalPages} onClick={() => loadAudit(auditPage + 1)} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40">
+                  <button disabled={auditPage >= totalPages} onClick={() => loadAudit(auditPage + 1)} className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-slate-300 dark:border-slate-700 disabled:opacity-40">
                     Next <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>

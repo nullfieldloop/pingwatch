@@ -65,7 +65,7 @@ export const DetailPane: React.FC<Props> = ({
             <input type="checkbox" checked={groupConsecutive} onChange={(e) => onChangeGroupConsecutive(e.target.checked)} />
             Group consecutive
           </label>
-          <div className="flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+          <div className="flex rounded-sm border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
             {(['all', 'succeeded', 'failed'] as const).map((f) => (
               <button
                 key={f}
@@ -81,7 +81,7 @@ export const DetailPane: React.FC<Props> = ({
           <button
             onClick={() => onClearHistory(host.id)}
             title="Clear host history"
-            className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500"
+            className="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

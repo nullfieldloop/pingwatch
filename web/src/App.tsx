@@ -497,7 +497,7 @@ export default function App() {
               setHostEditorApplying(false);
               setShowHostsModal(true);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700"
           >
             <ListPlus className="h-3.5 w-3.5" /> Hosts
           </button>
@@ -506,28 +506,28 @@ export default function App() {
             <button
               onClick={() => sendWS({ type: 'start' })}
               disabled={hosts.length === 0 || !wsConnected}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white"
             >
               <Play className="h-3.5 w-3.5" /> Start
             </button>
           ) : (
             <button
               onClick={() => sendWS({ type: 'stop' })}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white"
             >
               <Square className="h-3.5 w-3.5" /> Stop
             </button>
           )}
 
-          <button onClick={() => sendWS({ type: 'reset_stats' })} title="Reset counters" className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
+          <button onClick={() => sendWS({ type: 'reset_stats' })} title="Reset counters" className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
             <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Reset</span>
           </button>
 
-          <button onClick={() => setShowOptsModal(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
+          <button onClick={() => setShowOptsModal(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
             <Settings className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Options</span>
           </button>
 
-          <button onClick={() => setShowPresets(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
+          <button onClick={() => setShowPresets(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-slate-200 dark:hover:bg-slate-800">
             <Bookmark className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Presets</span>
           </button>
 
@@ -540,14 +540,14 @@ export default function App() {
               aria-haspopup="menu"
               aria-expanded={showCols}
               title="Configure columns"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-slate-200 dark:hover:bg-slate-800"
             >
               <Columns3 className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Columns</span>
             </button>
             {showCols && (
               <div className="absolute left-0 mt-1 w-52 max-h-80 overflow-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-2 space-y-1 z-40">
                 {ALL_COLUMNS.map((c) => (
-                  <label key={c.key} className="flex items-center gap-2 text-xs px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <label key={c.key} className="flex items-center gap-2 text-xs px-1.5 py-1 rounded-sm hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={visibleCols.includes(c.key)}
@@ -571,7 +571,7 @@ export default function App() {
                       setVisibleCols(defaults);
                       localStorage.setItem('piv_cols', JSON.stringify(defaults));
                     }}
-                    className="w-full text-left px-1.5 py-1 rounded text-[11px] text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="w-full text-left px-1.5 py-1 rounded-sm text-[11px] text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     Reset to default columns
                   </button>
@@ -588,7 +588,7 @@ export default function App() {
               }}
               aria-haspopup="menu"
               aria-expanded={showExport}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs hover:bg-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs hover:bg-slate-200 dark:hover:bg-slate-800"
             >
               <Download className="h-3.5 w-3.5" /> <span className="hidden lg:inline">Export</span>
             </button>
@@ -625,10 +625,10 @@ export default function App() {
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Filter hosts..."
-              className="pl-7 pr-2 py-1 w-40 rounded text-xs border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+              className="pl-7 pr-2 py-1 w-40 rounded-sm text-xs border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
             />
           </div>
-          <div className="hidden sm:flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+          <div className="hidden sm:flex rounded-sm border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
             {(['all', 'up', 'down'] as const).map((st) => (
               <button
                 key={st}
@@ -639,21 +639,21 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button onClick={() => setDark((d) => !d)} title="Toggle theme" className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800">
+          <button onClick={() => setDark((d) => !d)} title="Toggle theme" className="p-1.5 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800">
             {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
           {user.role === 'admin' && (
-            <button onClick={() => setShowAdmin(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-blue-600/15 text-blue-600 dark:text-blue-400 hover:bg-blue-600/25 font-medium">
+            <button onClick={() => setShowAdmin(true)} className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs bg-blue-600/15 text-blue-600 dark:text-blue-400 hover:bg-blue-600/25 font-medium">
               <Shield className="h-3.5 w-3.5" /> Admin
             </button>
           )}
           <span className="text-xs text-slate-500 hidden sm:inline">{user.username}</span>
           {user.auth_source === 'local' && (
-            <button onClick={() => setShowChangePwd(true)} title="Change password" className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500">
+            <button onClick={() => setShowChangePwd(true)} title="Change password" className="p-1.5 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500">
               <KeyRound className="h-3.5 w-3.5" />
             </button>
           )}
-          <button onClick={logout} title="Sign out" className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500">
+          <button onClick={logout} title="Sign out" className="p-1.5 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500">
             <LogOut className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -803,12 +803,12 @@ export default function App() {
               <button onClick={() => setShowShortcuts(false)} className="text-slate-400 hover:text-slate-200">✕</button>
             </div>
             <div className="space-y-1.5">
-              <div className="flex justify-between"><span>Start / Stop pinging</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Space / F5</kbd></div>
-              <div className="flex justify-between"><span>Edit Hosts</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">F9</kbd></div>
-              <div className="flex justify-between"><span>Navigate rows</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">↑ / ↓</kbd></div>
-              <div className="flex justify-between"><span>Copy selected row(s)</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Ctrl + C</kbd></div>
-              <div className="flex justify-between"><span>Remove selected host</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">Delete</kbd></div>
-              <div className="flex justify-between"><span>Show shortcuts</span><kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">?</kbd></div>
+              <div className="flex justify-between"><span>Start / Stop pinging</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">Space / F5</kbd></div>
+              <div className="flex justify-between"><span>Edit Hosts</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">F9</kbd></div>
+              <div className="flex justify-between"><span>Navigate rows</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">↑ / ↓</kbd></div>
+              <div className="flex justify-between"><span>Copy selected row(s)</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">Ctrl + C</kbd></div>
+              <div className="flex justify-between"><span>Remove selected host</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">Delete</kbd></div>
+              <div className="flex justify-between"><span>Show shortcuts</span><kbd className="px-1.5 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 font-mono">?</kbd></div>
             </div>
           </div>
         </div>

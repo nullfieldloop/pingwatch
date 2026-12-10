@@ -50,14 +50,14 @@ export const ChangePasswordModal: React.FC<Props> = ({ forced = false, onLogout,
             <KeyRound className="h-4 w-4 text-blue-500" /> {forced ? 'Password Change Required' : 'Change Password'}
           </div>
           {!forced && (
-            <button onClick={onClose} className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800">
+            <button onClick={onClose} className="p-1 rounded-sm hover:bg-slate-200 dark:hover:bg-slate-800">
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
         <form onSubmit={submit} className="p-4 space-y-3 text-xs">
           {forced && (
-            <div className="text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-2">
+            <div className="text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-sm px-2.5 py-2">
               You must change your initial password before accessing the dashboard.
             </div>
           )}
@@ -69,7 +69,7 @@ export const ChangePasswordModal: React.FC<Props> = ({ forced = false, onLogout,
               autoFocus
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+              className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
             />
           </label>
           <label className="block">
@@ -80,7 +80,7 @@ export const ChangePasswordModal: React.FC<Props> = ({ forced = false, onLogout,
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+              className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
             />
           </label>
           <label className="block">
@@ -91,10 +91,10 @@ export const ChangePasswordModal: React.FC<Props> = ({ forced = false, onLogout,
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
+              className="mt-1 w-full rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5"
             />
           </label>
-          {error && <div className="text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded px-2.5 py-1.5">{error}</div>}
+          {error && <div className="text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-sm px-2.5 py-1.5">{error}</div>}
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             {forced ? (
               onLogout && (
