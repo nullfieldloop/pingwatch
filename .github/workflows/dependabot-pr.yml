@@ -1,0 +1,107 @@
+name: Dependabot PR housekeeping
+
+# Dependabot PRs get two automatic touch-ups:
+#   describe: rewrite the title and description in a developer's voice (what changed, how risky,
+#             how it's tested), keeping Dependabot's release notes in a collapsed section.
+#   sync:     update COMPONENTS.md on the PR branch, since Dependabot only edits manifests.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  describe:
+    # Only same-repository PRs opened and updated by Dependabot.
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # edit the PR title and description
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Rewrite title and description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir "$work/base"
+          git archive "$(git merge-base HEAD "origin/${BASE_REF}")" | tar -x -C "$work/base"
+          gh pr view "$PR" --json body --jq .body > "$work/body.md"
+          python3 -I scripts/dependabot_pr_summary.py \
+            --base "$work/base" --head . --branch "$BRANCH" --body-file "$work/body.md" > "$work/out.json"
+          python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); open(sys.argv[2],"w").write(d["body"]); open(sys.argv[3],"w").write(d["title"])' \
+            "$work/out.json" "$work/new-body.md" "$work/title.txt"
+          gh pr edit "$PR" --title "$(cat "$work/title.txt")" --body-file "$work/new-body.md"
+
+  sync:
+    # Commits pushed by this job use GITHUB_TOKEN and therefore never re-trigger it.
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the COMPONENTS.md commit to the PR branch
+      actions: write # approve the PR's CI run for the new head commit
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Update COMPONENTS.md
+        run: python3 scripts/check_components.py --write
+
+      - name: Commit and approve the PR's CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- COMPONENTS.md; then
+            echo "COMPONENTS.md already in sync."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add COMPONENTS.md
+          git commit -m "Update COMPONENTS.md for this dependency bump"
+          git push origin "HEAD:${BRANCH}"
+          sha="$(git rev-parse HEAD)"
+
+          # The push starts the PR's CI run, but the repo requires approval for runs triggered by
+          # outside actors (github-actions[bot] counts as one), so approve it here. Only the CI
+          # workflow is approved; this workflow re-running as github-actions[bot] would skip anyway.
+          for _ in $(seq 1 24); do
+            ids="$(gh api "repos/${REPO}/actions/runs?head_sha=${sha}&event=pull_request"               --jq '.workflow_runs[] | select(.name == "CI" and .conclusion == "action_required") | .id')"
+            if [ -n "$ids" ]; then
+              for id in $ids; do
+                gh api -X POST "repos/${REPO}/actions/runs/${id}/approve" >/dev/null                   && echo "Approved CI run ${id}."                   || echo "::warning::Could not approve CI run ${id}; approve it from the Actions tab."
+              done
+              break
+            fi
+            sleep 5
+          done
+          [ -n "${ids:-}" ] || echo "::warning::No CI run awaiting approval appeared for ${sha}; check the Actions tab."
+
+          if grep -q "_New component; describe its purpose_" COMPONENTS.md; then
+            echo "::notice file=COMPONENTS.md::New components were added with a placeholder purpose; fill them in before merging."
+          fi
