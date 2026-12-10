@@ -12,7 +12,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | :--- | :--- | :--- | :--- |
 | `go` | `1.26.0` | `go.mod` | Go module toolchain version |
 | `go (ci)` | `1.26` | `.github/workflows/ci.yml` | GitHub Actions Go toolchain |
-| `node (ci)` | `22` | `.github/workflows/ci.yml` | GitHub Actions Node.js runtime |
+| `node (ci)` | `26` | `.github/workflows/ci.yml` | GitHub Actions Node.js runtime |
 
 ---
 
@@ -39,8 +39,8 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | :--- | :--- | :--- |
 | `@tanstack/react-virtual` | `^3.14.28` | Virtualized scrolling for host and history tables |
 | `lucide-react` | `^0.460.0` | UI icon library |
-| `react` | `^18.3.1` | Frontend UI library |
-| `react-dom` | `^18.3.1` | React DOM renderer |
+| `react` | `^19.3.1` | Frontend UI library |
+| `react-dom` | `^19.3.1` | React DOM renderer |
 
 ---
 
@@ -49,13 +49,12 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
 | `@playwright/test` | `^1.65.1` | End-to-end browser testing |
-| `@types/react` | `^18.3.12` | TypeScript definitions for React |
-| `@types/react-dom` | `^18.3.1` | TypeScript definitions for React DOM |
+| `@tailwindcss/vite` | `^4.3.5` | Tailwind CSS v4 Vite plugin (replaces PostCSS + autoprefixer) |
+| `@types/react` | `^19.3.3` | TypeScript definitions for React |
+| `@types/react-dom` | `^19.3.0` | TypeScript definitions for React DOM |
 | `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
-| `autoprefixer` | `^10.4.20` | PostCSS vendor prefixing |
-| `postcss` | `^8.4.49` | CSS processing pipeline |
-| `tailwindcss` | `^3.4.15` | Utility-first CSS framework |
-| `typescript` | `^5.6.3` | TypeScript compiler and typechecker |
+| `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
+| `typescript` | `^7.0.2` | TypeScript compiler and typechecker |
 | `vite` | `^8.4.2` | Frontend bundler and dev server |
 | `vitest` | `^5.1.2` | Frontend unit test runner |
 
@@ -67,7 +66,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Stage | Image | Purpose |
 | :--- | :--- | :--- |
-| `web-builder` | `node:22-alpine` | Builds static React/Vite frontend assets |
+| `web-builder` | `node:26-alpine` | Builds static React/Vite frontend assets |
 | `go-builder` | `golang:1.26-alpine` | Compiles static Go binary with embedded UI |
 | `runtime` | `alpine:3.21` | Minimal non-root production runtime image |
 
@@ -102,7 +101,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `docker:27` | `.gitlab-ci.yml` | GitLab mirror image release client |
 | `docker:27-dind` | `.gitlab-ci.yml` | GitLab mirror Docker-in-Docker build service |
 | `golang:1.26-alpine` | `.gitlab-ci.yml` | GitLab mirror Go test and build |
-| `node:22-alpine` | `.gitlab-ci.yml` | GitLab mirror frontend build |
+| `node:26-alpine` | `.gitlab-ci.yml` | GitLab mirror frontend build |
 | `python:3.12-alpine` | `.gitlab-ci.yml` | GitLab mirror `COMPONENTS.md` freshness check |
 | `registry.gitlab.com/gitlab-org/release-cli:latest` | `.gitlab-ci.yml` | GitLab mirror release creation |
 

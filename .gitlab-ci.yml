@@ -9,7 +9,7 @@ stages:
 
 variables:
   GO_VERSION: "1.26"
-  NODE_VERSION: "22"
+  NODE_VERSION: "26"
 
 check-components:
   stage: test
@@ -34,7 +34,7 @@ vulnerability-scan:
 
 frontend-test-build:
   stage: test
-  image: node:22-alpine
+  image: node:26-alpine
   cache:
     key:
       files:
