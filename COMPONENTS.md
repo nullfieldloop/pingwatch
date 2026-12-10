@@ -24,7 +24,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `github.com/go-chi/chi/v5` | `v5.5.0` | HTTP router and middleware |
 | `github.com/go-ldap/ldap/v3` | `v3.4.15` | LDAP / Active Directory authentication |
 | `github.com/google/uuid` | `v1.6.0` | UUID generation for sessions and entities |
-| `github.com/gorilla/websocket` | `v1.5.3` | WebSocket transport for live ping streaming |
+| `github.com/gorilla/websocket` | `v1.5.4-0.20250319132907-e064f32e3674` | WebSocket transport for live ping streaming |
 | `golang.org/x/crypto` | `v0.60.0` | Cryptographic primitives and password hashing |
 | `golang.org/x/net` | `v0.64.0` | ICMP and low-level network primitives |
 | `modernc.org/sqlite` | `v1.64.0` | Pure-Go embedded SQLite database driver |

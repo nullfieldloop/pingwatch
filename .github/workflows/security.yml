@@ -22,6 +22,7 @@ jobs:
         with:
           go-version-file: go.mod
           go-package: ./...
+          repo-checkout: false # keep the web/dist stub from the step above
 
   npm-audit:
     runs-on: ubuntu-latest
