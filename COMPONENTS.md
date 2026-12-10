@@ -20,14 +20,14 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Module | Version | Purpose |
 | :--- | :--- | :--- |
-| `github.com/go-asn1-ber/asn1-ber` | `v1.5.5` | ASN.1 BER encoding for LDAP |
+| `github.com/go-asn1-ber/asn1-ber` | `v1.5.8` | ASN.1 BER encoding for LDAP |
 | `github.com/go-chi/chi/v5` | `v5.5.0` | HTTP router and middleware |
-| `github.com/go-ldap/ldap/v3` | `v3.4.8` | LDAP / Active Directory authentication |
+| `github.com/go-ldap/ldap/v3` | `v3.4.15` | LDAP / Active Directory authentication |
 | `github.com/google/uuid` | `v1.6.0` | UUID generation for sessions and entities |
 | `github.com/gorilla/websocket` | `v1.5.3` | WebSocket transport for live ping streaming |
 | `golang.org/x/crypto` | `v0.60.0` | Cryptographic primitives and password hashing |
 | `golang.org/x/net` | `v0.64.0` | ICMP and low-level network primitives |
-| `modernc.org/sqlite` | `v1.34.1` | Pure-Go embedded SQLite database driver |
+| `modernc.org/sqlite` | `v1.64.0` | Pure-Go embedded SQLite database driver |
 
 > Indirect Go dependencies are pinned with cryptographic checksums in `go.sum` and verified by `govulncheck ./...`.
 
