@@ -2,6 +2,15 @@ include:
   - template: Jobs/Secret-Detection.gitlab-ci.yml
   - template: Jobs/SAST.gitlab-ci.yml
 
+# GitLab is a read-only mirror; GitHub Actions runs CI for every push and PR. Only run here for
+# release tags (to publish the GitLab image and Release) and for manual runs from the GitLab UI,
+# so the mirror doesn't spend the namespace's CI minutes repeating GitHub's checks.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
 stages:
   - test
   - build
