@@ -3,10 +3,10 @@ name: Mirror to GitLab
 on:
   push:
     branches:
-      - "**"
+      - main
     tags:
       - "**"
-  delete:
+  delete: # tag deletions; branch deletions are skipped below
   workflow_dispatch:
 
 concurrency:
@@ -18,12 +18,15 @@ permissions:
 
 jobs:
   mirror:
-    # Dependabot-triggered runs do not receive repository secrets (GITLAB_TOKEN), so skip them;
-    # Dependabot branches reach GitLab once merged into main.
-    if: github.actor != 'dependabot[bot]'
+    # Only main and tags are mirrored: GitHub is where branches and PRs live, and every mirrored
+    # branch would start a GitLab pipeline. Dependabot-triggered runs don't receive repository
+    # secrets (GITLAB_TOKEN), so skip them too.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'delete' || github.event.ref_type == 'tag')
     runs-on: ubuntu-latest
     steps:
-      - name: Mirror all branches and tags to GitLab
+      - name: Mirror main and tags to GitLab
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
@@ -31,4 +34,6 @@ jobs:
           set -euo pipefail
           git clone --mirror "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo.git
           cd repo.git
-          git push --prune "https://oauth2:${GITLAB_TOKEN}@gitlab.com/nullfieldloop/pingwatch.git"             "+refs/heads/*:refs/heads/*"             "+refs/tags/*:refs/tags/*"
+          git push --prune "https://oauth2:${GITLAB_TOKEN}@gitlab.com/nullfieldloop/pingwatch.git" \
+            "+refs/heads/main:refs/heads/main" \
+            "+refs/tags/*:refs/tags/*"
