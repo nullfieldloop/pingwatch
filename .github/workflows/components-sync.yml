@@ -1,0 +1,62 @@
+name: Sync COMPONENTS.md
+
+# Dependabot updates manifests but not COMPONENTS.md, so its PRs would always fail the
+# check-components job. This workflow updates the inventory on the PR branch instead.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - go.mod
+      - web/package.json
+      - Dockerfile
+      - .gitlab-ci.yml
+      - .github/workflows/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: components-sync-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    # Only same-repository PRs opened and updated by Dependabot. Commits pushed by this job use
+    # GITHUB_TOKEN and therefore never re-trigger it.
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the COMPONENTS.md commit to the PR branch
+      actions: write # re-dispatch CI for the new head commit
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Update COMPONENTS.md
+        run: python3 scripts/check_components.py --write
+
+      - name: Commit and re-run CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- COMPONENTS.md; then
+            echo "COMPONENTS.md already in sync."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add COMPONENTS.md
+          git commit -m "docs: sync COMPONENTS.md with dependency update"
+          git push origin "HEAD:${BRANCH}"
+          # Pushes made with GITHUB_TOKEN don't start new workflow runs, so dispatch CI
+          # explicitly; its checks attach to the new head commit and satisfy the ruleset.
+          gh workflow run ci.yml --ref "${BRANCH}"
+          if grep -q "_New component; describe its purpose_" COMPONENTS.md; then
+            echo "::notice file=COMPONENTS.md::New components were added with a placeholder purpose; fill them in before merging."
+          fi

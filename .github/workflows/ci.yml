@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Dispatched by components-sync.yml after it commits to a Dependabot PR branch.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check COMPONENTS.md freshness
-        run: python3 scripts/check_components.py
+        run: |
+          python3 -I scripts/test_check_components.py
+          python3 scripts/check_components.py
 
   vulnerability-scan:
     runs-on: ubuntu-latest
