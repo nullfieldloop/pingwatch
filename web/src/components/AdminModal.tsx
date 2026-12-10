@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, KeyRound, Shield, Trash2, X } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiDownload, apiFetch } from '../api/client';
 import { ActiveSession, AuditLog, AuthConfigMasked, AuthUser, Guardrails } from '../types';
 import { fmtTime } from '../utils/format';
 
@@ -59,6 +59,14 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
   const loadSessions = async () => {
     const r = await apiFetch<{ sessions: ActiveSession[] }>('/api/admin/sessions');
     setSessions(r.sessions);
+  };
+  const exportAudit = async (format: 'csv' | 'json') => {
+    setMsg('');
+    try {
+      await apiDownload(`/api/admin/audit/export?format=${format}&${buildAuditParams(1)}`, `audit_logs.${format}`);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Export failed');
+    }
   };
   const revokeSession = async (s: ActiveSession) => {
     setMsg('');
@@ -443,8 +451,8 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                   <button onClick={() => loadAudit(1)} className="px-3 py-1 rounded-sm bg-blue-600 text-white">Filter</button>
                 </div>
                 <div className="flex gap-2">
-                  <a href={`/api/admin/audit/export?format=csv&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export CSV</a>
-                  <a href={`/api/admin/audit/export?format=json&${buildAuditParams(1)}`} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export JSON</a>
+                  <button type="button" onClick={() => exportAudit('csv')} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export CSV</button>
+                  <button type="button" onClick={() => exportAudit('json')} className="px-2.5 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Export JSON</button>
                 </div>
               </div>
               <table className="w-full border-collapse">

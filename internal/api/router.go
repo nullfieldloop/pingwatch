@@ -96,6 +96,7 @@ func (s *Server) Router() http.Handler {
 
 			ar.Route("/api/admin", func(adm chi.Router) {
 				adm.Use(auth.RequireAdmin)
+				adm.Use(requireBrowserUI)
 				adm.Get("/users", s.handleListUsers)
 				adm.Post("/users", s.handleCreateUser)
 				adm.Patch("/users/{id}", s.handleUpdateUser)
@@ -107,7 +108,6 @@ func (s *Server) Router() http.Handler {
 				adm.Get("/audit/export", s.handleAuditExport)
 				adm.Get("/sessions", s.handleListSessions)
 				adm.Delete("/sessions/{id}", s.handleRevokeSession)
-				adm.Get("/metrics", s.handleMetrics)
 			})
 		})
 	})

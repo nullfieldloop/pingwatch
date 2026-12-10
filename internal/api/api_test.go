@@ -3,8 +3,10 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -86,6 +88,7 @@ func TestAdminUserLifecycleAndSettingsAPI(t *testing.T) {
 		}
 		req, _ := http.NewRequest(method, ts.URL+path, &buf)
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Requested-With", "PingWatch") // as the web UI sends
 		if cookie != nil {
 			req.AddCookie(cookie)
 		}
@@ -171,14 +174,35 @@ func TestAdminUserLifecycleAndSettingsAPI(t *testing.T) {
 		t.Fatalf("change-password failed: %d", resp.StatusCode)
 	}
 
-	// Admin metrics endpoint returns Prometheus format
-	reqM, _ := http.NewRequest("GET", ts.URL+"/api/admin/metrics", nil)
-	reqM.AddCookie(adminCookie)
-	respM, err := client.Do(reqM)
-	if err != nil || respM.StatusCode != http.StatusOK {
-		t.Fatalf("metrics endpoint failed: %v %v", err, respM)
+	// The Prometheus metrics endpoint has been removed
+	if resp, _ = doReq("GET", "/api/admin/metrics", nil, adminCookie); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected /api/admin/metrics 404, got %d", resp.StatusCode)
 	}
-	_ = respM.Body.Close()
+
+	// Every admin route is restricted to the web UI: no X-Requested-With or a cross-site request -> 403
+	for _, tc := range []struct{ method, path string }{
+		{"GET", "/api/admin/users"}, {"GET", "/api/admin/settings"}, {"GET", "/api/admin/audit"},
+		{"GET", "/api/admin/audit/export?format=csv"}, {"GET", "/api/admin/sessions"}, {"POST", "/api/admin/ldap/test"},
+	} {
+		for _, hdr := range []map[string]string{{}, {"X-Requested-With": "PingWatch", "Sec-Fetch-Site": "cross-site"}} {
+			req, _ := http.NewRequest(tc.method, ts.URL+tc.path, nil)
+			req.AddCookie(adminCookie)
+			for k, v := range hdr {
+				req.Header.Set(k, v)
+			}
+			r, err := client.Do(req)
+			if err != nil {
+				t.Fatalf("%s %s failed: %v", tc.method, tc.path, err)
+			}
+			_ = r.Body.Close()
+			if r.StatusCode != http.StatusForbidden {
+				t.Fatalf("expected 403 for %s %s with headers %v, got %d", tc.method, tc.path, hdr, r.StatusCode)
+			}
+		}
+	}
+	if resp, _ = doReq("GET", "/api/admin/audit/export?format=json", nil, adminCookie); resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected audit export 200 from the web UI, got %d", resp.StatusCode)
+	}
 
 	// Invalid CIDR in guardrails rejected with 400
 	resp, _ = doReq("PUT", "/api/admin/settings", map[string]any{
@@ -249,5 +273,99 @@ func TestAdminUserLifecycleAndSettingsAPI(t *testing.T) {
 	}, adminCookie)
 	if resp.StatusCode != http.StatusOK || settingsOut2["auth_config"].(map[string]any)["has_bind_password"] != true {
 		t.Fatalf("expected stored bind password to be preserved when omitted, got %+v", settingsOut2)
+	}
+}
+
+func TestPresetValidation(t *testing.T) {
+	tmp := t.TempDir()
+	cfg := &config.Config{
+		DataDir:           tmp,
+		AppSecretKey:      "0123456789abcdef0123456789abcdef",
+		BootstrapAdminUsr: "admin",
+		BootstrapAdminPwd: "adminpw-test",
+		AuthMode:          "local",
+	}
+	box := crypto.NewBox(cfg.AppSecretKey)
+	database, err := db.Open(tmp)
+	if err != nil {
+		t.Fatalf("Open failed: %v", err)
+	}
+	defer database.Close()
+	if err := database.MigrateAndSeed(cfg, box); err != nil {
+		t.Fatalf("MigrateAndSeed failed: %v", err)
+	}
+	auditor := audit.NewLogger(database)
+	authSvc := auth.NewService(database, box)
+	engine := pinger.NewEngine()
+	defer engine.Close()
+	sessions := pinger.NewManager(engine, database, auditor)
+	defer sessions.CloseAll()
+	ts := httptest.NewServer(NewServer(cfg, database, box, auditor, authSvc, engine, sessions, nil).Router())
+	defer ts.Close()
+
+	var cookie *http.Cookie
+	doReq := func(method, path string, body any) (int, map[string]any) {
+		var buf bytes.Buffer
+		if body != nil {
+			_ = json.NewEncoder(&buf).Encode(body)
+		}
+		req, _ := http.NewRequest(method, ts.URL+path, &buf)
+		req.Header.Set("Content-Type", "application/json")
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
+		resp, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatalf("%s %s failed: %v", method, path, err)
+		}
+		defer resp.Body.Close()
+		if path == "/api/auth/login" && len(resp.Cookies()) > 0 {
+			cookie = resp.Cookies()[0]
+		}
+		var out map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		return resp.StatusCode, out
+	}
+
+	if st, _ := doReq("POST", "/api/auth/login", map[string]string{"username": "admin", "password": "adminpw-test"}); st != http.StatusOK {
+		t.Fatalf("login failed: %d", st)
+	}
+	if st, _ := doReq("POST", "/api/auth/change-password", map[string]string{"current_password": "adminpw-test", "new_password": "a-much-better-pw-1"}); st != http.StatusOK {
+		t.Fatalf("change-password failed: %d", st)
+	}
+
+	bad := []map[string]any{
+		{"name": strings.Repeat("n", maxPresetNameChars+1), "raw_hosts": "127.0.0.1"},
+		{"name": "x", "description": strings.Repeat("d", maxPresetDescriptionChars+1)},
+		{"name": "x", "raw_hosts": strings.Repeat("a", maxPresetRawHostsBytes+1)},
+		{"name": "x", "options_json": "{not json"},
+		{"name": "x", "options_json": `{"k":"` + strings.Repeat("o", maxPresetOptionsJSONBytes) + `"}`},
+	}
+	for i, body := range bad {
+		if st, out := doReq("POST", "/api/presets", body); st != http.StatusBadRequest {
+			t.Fatalf("bad preset %d: expected 400, got %d %v", i, st, out)
+		}
+	}
+
+	st, out := doReq("POST", "/api/presets", map[string]any{"name": "ok", "raw_hosts": "127.0.0.1", "options_json": `{"interval_ms":1000}`})
+	if st != http.StatusCreated {
+		t.Fatalf("valid preset: expected 201, got %d %v", st, out)
+	}
+	id := out["preset"].(map[string]any)["id"].(string)
+	if st, _ := doReq("PUT", "/api/presets/"+id, map[string]any{"name": "ok", "options_json": "[1,"}); st != http.StatusBadRequest {
+		t.Fatalf("update with invalid options_json: expected 400, got %d", st)
+	}
+
+	for i := 1; i < maxPersonalPresetsPerUser; i++ {
+		if st, out := doReq("POST", "/api/presets", map[string]any{"name": fmt.Sprintf("p%d", i)}); st != http.StatusCreated {
+			t.Fatalf("preset %d: expected 201, got %d %v", i, st, out)
+		}
+	}
+	if st, _ := doReq("POST", "/api/presets", map[string]any{"name": "one too many"}); st != http.StatusBadRequest {
+		t.Fatalf("expected 400 once the personal preset cap is reached, got %d", st)
+	}
+	// Shared presets are not counted against the personal cap.
+	if st, _ := doReq("POST", "/api/presets", map[string]any{"name": "team", "scope": "shared"}); st != http.StatusCreated {
+		t.Fatalf("shared preset at personal cap: expected 201, got %d", st)
 	}
 }
