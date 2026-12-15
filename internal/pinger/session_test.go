@@ -357,3 +357,27 @@ func TestCloseAuthSessionOnlyClosesThatLogin(t *testing.T) {
 	}
 	mgr.CloseAll()
 }
+
+func TestSetOptionsKeepsSkipTLSVerify(t *testing.T) {
+	eng := &Engine{icmp: &ICMPMux{mode: "exec"}}
+	sess := NewPingSession("s1", "u1", "alice", "user", "127.0.0.1", eng, db.DefaultGuardrails)
+	if sess.options.HTTPSkipTLSVerify {
+		t.Fatal("expected http_skip_tls_verify off by default")
+	}
+
+	opts := DefaultPingOptions()
+	opts.HTTPSkipTLSVerify = true
+	sess.SetOptions(opts)
+	sess.mu.Lock()
+	snap := sess.snapshotLocked()
+	sess.mu.Unlock()
+	if snap.Options == nil || !snap.Options.HTTPSkipTLSVerify {
+		t.Fatalf("expected snapshot to report http_skip_tls_verify=true, got %+v", snap.Options)
+	}
+
+	opts.HTTPSkipTLSVerify = false
+	sess.SetOptions(opts)
+	if sess.options.HTTPSkipTLSVerify {
+		t.Fatal("expected http_skip_tls_verify cleared")
+	}
+}
