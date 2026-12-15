@@ -110,6 +110,30 @@ test.describe('PingWatch E2E', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menuitem', { name: 'Copy Hostname / URL' })).toBeHidden();
 
+    // Multi-selection: right-clicking a selected row keeps the selection and offers batch actions
+    await page.getByRole('button', { name: /Hosts/i }).first().click();
+    await page.locator('textarea').fill(
+      `127.0.0.1:${PORT} Context Host\n127.0.0.2:${PORT} Batch Host Two\n127.0.0.3:${PORT} Batch Host Three`,
+    );
+    await page.getByRole('button', { name: 'Apply Hosts' }).click();
+    await expect(page.getByText('Batch Host Three')).toBeVisible({ timeout: 10_000 });
+    await page.getByText('Batch Host Two').click();
+    await page.getByText('Batch Host Three').click({ modifiers: ['ControlOrMeta'] });
+    await page.getByText('Batch Host Three').click({ button: 'right' });
+    await expect(page.getByText('2 hosts selected')).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Copy 2 Rows (TSV)' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Reset Stats for 2 Hosts' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Copy Hostname / URL' })).toBeHidden();
+    await page.getByRole('menuitem', { name: 'Remove 2 Hosts' }).click();
+    await expect(page.getByText('Batch Host Two')).toBeHidden({ timeout: 10_000 });
+    await expect(page.getByText('Batch Host Three')).toBeHidden();
+    await expect(page.getByText('Context Host')).toBeVisible();
+
+    // Right-clicking an unselected row still selects just that row
+    await page.getByText('Context Host').click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Remove Host' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
     // '?' opens Keyboard Shortcuts modal
     await page.keyboard.press('?');
     await expect(page.getByRole('heading', { name: 'Keyboard Shortcuts' })).toBeVisible();

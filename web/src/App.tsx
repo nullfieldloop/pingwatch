@@ -686,19 +686,24 @@ export default function App() {
                 showToast(ok ? `Copied ${label} to clipboard` : 'Copy failed — browser blocked clipboard access');
               });
             }}
-            onCopyRow={(host) => {
-              const { headers, rows } = hostRowsToMatrix([host]);
+            onCopyRows={(rowsToCopy) => {
+              const { headers, rows } = hostRowsToMatrix(rowsToCopy);
               void copyTextToClipboard(toTSV(headers, rows)).then((ok) => {
-                showToast(ok ? 'Copied row to clipboard' : 'Copy failed — browser blocked clipboard access');
+                showToast(ok ? `Copied ${rows.length === 1 ? 'row' : `${rows.length} rows`} to clipboard` : 'Copy failed — browser blocked clipboard access');
               });
             }}
-            onResetHostStats={(hostId) => {
-              sendWS({ type: 'reset_host_stats', host_id: hostId });
-              showToast('Reset host statistics');
+            onResetHostStats={(hostIds) => {
+              sendWS({ type: 'reset_host_stats', host_ids: hostIds });
+              showToast(hostIds.length === 1 ? 'Reset host statistics' : `Reset statistics for ${hostIds.length} hosts`);
             }}
-            onRemoveHost={(hostId) => {
-              sendWS({ type: 'remove_host', host_id: hostId });
-              showToast('Removed host');
+            onRemoveHosts={(hostIds) => {
+              sendWS({ type: 'remove_host', host_ids: hostIds });
+              setMultiSelected((prev) => {
+                const next = new Set(prev);
+                for (const id of hostIds) next.delete(id);
+                return next;
+              });
+              showToast(hostIds.length === 1 ? 'Removed host' : `Removed ${hostIds.length} hosts`);
             }}
           />
         </div>
