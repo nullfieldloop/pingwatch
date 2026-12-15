@@ -57,6 +57,9 @@ TLS_REDIRECT_HTTP=true
 - Target CIDR allowlists and blocklists (defaulting to blocking `169.254.0.0/16` cloud metadata) are enforced after DNS resolution and configurable in **Admin → LDAP & Limits**.
 - Built-in two-tier login rate limiting (10 failures / 5 min per IP+username, 30 failures / 5 min per IP), automatic purging of expired sessions and audit logs (default 90-day retention), and structured JSON logs (`LOG_FORMAT=json|text`). The container `HEALTHCHECK` runs `pingwatch healthcheck`, which probes `/healthz` on HTTP or, with `LISTEN_ADDR=off`, on HTTPS.
 
+## Prebuilt Images & Releases
+Tagged releases publish a multi-arch (`linux/amd64`, `linux/arm64`) image to GHCR: `ghcr.io/nullfieldloop/pingwatch:<version>`, plus `:latest` for stable releases and `:beta` for beta releases. To use it instead of building locally, set `image: ghcr.io/nullfieldloop/pingwatch:latest` in `docker-compose.yml` and drop the `build: .` line. Each [GitHub Release](https://github.com/nullfieldloop/pingwatch/releases) attaches SPDX SBOMs for the image and the source tree.
+
 ## Local Development
 ```bash
 cd web && npm install && npm run build && cd ..
