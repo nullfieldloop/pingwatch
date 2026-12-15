@@ -129,3 +129,24 @@ func TestEngineProbeWithURL_PolicyAndHTTP(t *testing.T) {
 		t.Fatalf("expected Blocked by policy, got: %+v", blocked)
 	}
 }
+
+func TestEngineProbeWithURL_SkipTLSVerifyOption(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	ip, port := parseTestServerAddr(t, srv.URL)
+	eng := NewEngine()
+	defer eng.Close()
+
+	opts := DefaultPingOptions()
+	if res := eng.ProbeWithURL(context.Background(), ip, "https", port, srv.URL, opts); res.Succeeded || res.Status != "TLS error" {
+		t.Fatalf("expected TLS error with verification on (default), got: %+v", res)
+	}
+
+	opts.HTTPSkipTLSVerify = true
+	if res := eng.ProbeWithURL(context.Background(), ip, "https", port, srv.URL, opts); !res.Succeeded || res.Status != "HTTP 200 OK" {
+		t.Fatalf("expected HTTP 200 OK with http_skip_tls_verify, got: %+v", res)
+	}
+}

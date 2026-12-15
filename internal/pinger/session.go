@@ -399,14 +399,28 @@ func (s *PingSession) ResetStats() {
 }
 
 func (s *PingSession) ResetHostStats(hostID string) {
+	s.ResetHostsStats([]string{hostID})
+}
+
+// ResetHostsStats clears statistics and history for every listed host and sends a
+// single snapshot, so batch actions don't flood the client's outbound queue.
+// It returns how many hosts were found.
+func (s *PingSession) ResetHostsStats(hostIDs []string) int {
 	s.mu.Lock()
-	hs, ok := s.hostIndex[hostID]
-	if !ok {
-		s.mu.Unlock()
-		return
+	n := 0
+	for _, id := range hostIDs {
+		hs, ok := s.hostIndex[id]
+		if !ok {
+			continue
+		}
+		resetHostState(hs)
+		hs.history = hs.history[:0]
+		n++
 	}
-	resetHostState(hs)
-	hs.history = hs.history[:0]
+	if n == 0 {
+		s.mu.Unlock()
+		return 0
+	}
 	send := s.sendFn
 	var snap OutboundMsg
 	if send != nil {
@@ -416,25 +430,39 @@ func (s *PingSession) ResetHostStats(hostID string) {
 	if send != nil {
 		send(snap)
 	}
+	return n
 }
 
 func (s *PingSession) RemoveHost(hostID string) bool {
+	return s.RemoveHosts([]string{hostID}) == 1
+}
+
+// RemoveHosts removes every listed host and sends a single snapshot. It returns
+// how many hosts were removed.
+func (s *PingSession) RemoveHosts(hostIDs []string) int {
 	s.mu.Lock()
-	if _, ok := s.hostIndex[hostID]; !ok {
-		s.mu.Unlock()
-		return false
+	remove := make(map[string]struct{}, len(hostIDs))
+	for _, id := range hostIDs {
+		if _, ok := s.hostIndex[id]; !ok {
+			continue
+		}
+		remove[id] = struct{}{}
+		delete(s.hostIndex, id)
+		delete(s.dirtyHosts, id)
+		delete(s.pendingDeltas, id)
 	}
-	delete(s.hostIndex, hostID)
-	delete(s.dirtyHosts, hostID)
-	delete(s.pendingDeltas, hostID)
-	filtered := make([]*hostState, 0, len(s.hosts)-1)
+	if len(remove) == 0 {
+		s.mu.Unlock()
+		return 0
+	}
+	filtered := make([]*hostState, 0, len(s.hosts)-len(remove))
 	for _, hs := range s.hosts {
-		if hs.item.ID != hostID {
+		if _, gone := remove[hs.item.ID]; !gone {
 			filtered = append(filtered, hs)
 		}
 	}
 	s.hosts = filtered
-	if s.selectedHostID == hostID {
+	if _, gone := remove[s.selectedHostID]; gone {
 		if len(s.hosts) > 0 {
 			s.selectedHostID = s.hosts[0].item.ID
 		} else {
@@ -450,7 +478,7 @@ func (s *PingSession) RemoveHost(hostID string) bool {
 	if send != nil {
 		send(snap)
 	}
-	return true
+	return len(remove)
 }
 
 func (s *PingSession) ClearHistory(hostID string) {

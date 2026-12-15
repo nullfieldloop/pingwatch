@@ -324,9 +324,9 @@ interface Props {
   onSelect: (id: string, mods: { shift: boolean; ctrl: boolean }, visibleOrder: string[]) => void;
   onVisibleOrderChange?: (ids: string[]) => void;
   onCopyText?: (text: string, label: string) => void;
-  onCopyRow?: (host: HostItem) => void;
-  onResetHostStats?: (hostId: string) => void;
-  onRemoveHost?: (hostId: string) => void;
+  onCopyRows?: (hosts: HostItem[]) => void;
+  onResetHostStats?: (hostIds: string[]) => void;
+  onRemoveHosts?: (hostIds: string[]) => void;
 }
 
 const ROW_HEIGHT = 28;
@@ -340,14 +340,16 @@ export const HostTable: React.FC<Props> = ({
   onSelect,
   onVisibleOrderChange,
   onCopyText,
-  onCopyRow,
+  onCopyRows,
   onResetHostStats,
-  onRemoveHost,
+  onRemoveHosts,
 }) => {
   const [sortKey, setSortKey] = useState<ColumnKey>('host_name');
   const [sortAsc, setSortAsc] = useState(true);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; host: HostItem } | null>(null);
+  // `hosts` holds every host the menu acts on: just the clicked row, or the whole
+  // multi-selection (in table order) when the clicked row is part of it.
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; host: HostItem; hosts: HostItem[] } | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const activeCols = useMemo(
@@ -442,15 +444,26 @@ export const HostTable: React.FC<Props> = ({
     [onSelect],
   );
 
+  const hostsById = useMemo(() => new Map(hosts.map((h) => [h.id, h])), [hosts]);
+
   const handleRowContextMenu = useCallback(
     (e: React.MouseEvent, host: HostItem) => {
       e.preventDefault();
-      onSelect(host.id, { shift: false, ctrl: false }, visibleOrderRef.current);
+      let targets = [host];
+      if (multiSelected.size > 1 && multiSelected.has(host.id)) {
+        // Keep the selection and act on all selected rows that are currently shown.
+        targets = visibleOrderRef.current
+          .filter((id) => multiSelected.has(id))
+          .map((id) => hostsById.get(id))
+          .filter((h): h is HostItem => Boolean(h));
+      } else {
+        onSelect(host.id, { shift: false, ctrl: false }, visibleOrderRef.current);
+      }
       const x = Math.min(e.clientX, window.innerWidth - 200);
       const y = Math.min(e.clientY, window.innerHeight - 210);
-      setContextMenu({ x: Math.max(8, x), y: Math.max(8, y), host });
+      setContextMenu({ x: Math.max(8, x), y: Math.max(8, y), host, hosts: targets });
     },
-    [onSelect],
+    [onSelect, multiSelected, hostsById],
   );
 
   useEffect(() => {
@@ -547,71 +560,57 @@ export const HostTable: React.FC<Props> = ({
           )}
         </tbody>
       </table>
-      {contextMenu && (
-        <div
-          role="menu"
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-50 w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs text-slate-800 dark:text-slate-100"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-3 py-1 text-[10px] font-mono text-slate-400 truncate border-b border-slate-100 dark:border-slate-800">
-            {contextMenu.host.url || contextMenu.host.host_name}
-          </div>
-          <button
-            role="menuitem"
-            onClick={() => {
-              onCopyText?.(contextMenu.host.url || contextMenu.host.host_name, 'host');
-              setContextMenu(null);
-            }}
-            className="w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+      {contextMenu && (() => {
+        const targets = contextMenu.hosts;
+        const n = targets.length;
+        const batch = n > 1;
+        const ids = targets.map((h) => h.id);
+        const itemCls = 'w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800';
+        const run = (fn: () => void) => () => {
+          fn();
+          setContextMenu(null);
+        };
+        return (
+          <div
+            role="menu"
+            style={{ left: contextMenu.x, top: contextMenu.y }}
+            className="fixed z-50 w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 text-xs text-slate-800 dark:text-slate-100"
+            onClick={(e) => e.stopPropagation()}
           >
-            Copy Hostname / URL
-          </button>
-          {contextMenu.host.ip_address && (
+            <div className="px-3 py-1 text-[10px] font-mono text-slate-400 truncate border-b border-slate-100 dark:border-slate-800">
+              {batch ? `${n} hosts selected` : contextMenu.host.url || contextMenu.host.host_name}
+            </div>
+            {!batch && (
+              <button
+                role="menuitem"
+                onClick={run(() => onCopyText?.(contextMenu.host.url || contextMenu.host.host_name, 'host'))}
+                className={itemCls}
+              >
+                Copy Hostname / URL
+              </button>
+            )}
+            {!batch && contextMenu.host.ip_address && (
+              <button role="menuitem" onClick={run(() => onCopyText?.(contextMenu.host.ip_address, 'IP address'))} className={itemCls}>
+                Copy IP Address
+              </button>
+            )}
+            <button role="menuitem" onClick={run(() => onCopyRows?.(targets))} className={itemCls}>
+              {batch ? `Copy ${n} Rows (TSV)` : 'Copy Row (TSV)'}
+            </button>
+            <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+            <button role="menuitem" onClick={run(() => onResetHostStats?.(ids))} className={itemCls}>
+              {batch ? `Reset Stats for ${n} Hosts` : 'Reset Host Stats'}
+            </button>
             <button
               role="menuitem"
-              onClick={() => {
-                onCopyText?.(contextMenu.host.ip_address, 'IP address');
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+              onClick={run(() => onRemoveHosts?.(ids))}
+              className="w-full text-left px-3 py-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
             >
-              Copy IP Address
+              {batch ? `Remove ${n} Hosts` : 'Remove Host'}
             </button>
-          )}
-          <button
-            role="menuitem"
-            onClick={() => {
-              onCopyRow?.(contextMenu.host);
-              setContextMenu(null);
-            }}
-            className="w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            Copy Row (TSV)
-          </button>
-          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-          <button
-            role="menuitem"
-            onClick={() => {
-              onResetHostStats?.(contextMenu.host.id);
-              setContextMenu(null);
-            }}
-            className="w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            Reset Host Stats
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => {
-              onRemoveHost?.(contextMenu.host.id);
-              setContextMenu(null);
-            }}
-            className="w-full text-left px-3 py-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-          >
-            Remove Host
-          </button>
-        </div>
-      )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

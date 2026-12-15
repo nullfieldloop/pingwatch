@@ -29,6 +29,23 @@ type wsInbound struct {
 	AutoGroupCIDR *bool               `json:"auto_group_cidr"`
 	Options       *pinger.PingOptions `json:"options"`
 	HostID        string              `json:"host_id"`
+	// HostIDs lets reset_host_stats and remove_host act on several hosts with one
+	// message (and one snapshot back), e.g. from the table's multi-row context menu.
+	HostIDs []string `json:"host_ids"`
+}
+
+// targetHostIDs returns the host IDs a per-host message applies to.
+func (in wsInbound) targetHostIDs() []string {
+	ids := make([]string, 0, len(in.HostIDs)+1)
+	if in.HostID != "" {
+		ids = append(ids, in.HostID)
+	}
+	for _, id := range in.HostIDs {
+		if id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 func (s *Server) handleWSSession(w http.ResponseWriter, r *http.Request) {
@@ -169,12 +186,12 @@ func (s *Server) handleWSSession(w http.ResponseWriter, r *http.Request) {
 		case "reset_stats":
 			sess.ResetStats()
 		case "reset_host_stats":
-			if in.HostID != "" {
-				sess.ResetHostStats(in.HostID)
+			if ids := in.targetHostIDs(); len(ids) > 0 {
+				sess.ResetHostsStats(ids)
 			}
 		case "remove_host":
-			if in.HostID != "" {
-				sess.RemoveHost(in.HostID)
+			if ids := in.targetHostIDs(); len(ids) > 0 {
+				sess.RemoveHosts(ids)
 			}
 		case "clear_history":
 			sess.ClearHistory(in.HostID)

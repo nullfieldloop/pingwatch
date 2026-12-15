@@ -1,6 +1,7 @@
 package pinger
 
 import (
+	"sync"
 	"testing"
 
 	"gitlab.com/nullfieldloop/pingwatch/internal/db"
@@ -73,5 +74,64 @@ func TestSessionJitterResetAndRemoveHost(t *testing.T) {
 	}
 	if sess.HostCount() != 1 {
 		t.Fatalf("expected 1 remaining host, got %d", sess.HostCount())
+	}
+}
+
+func TestSessionBatchResetAndRemoveSendOneSnapshot(t *testing.T) {
+	eng := NewEngine()
+	defer eng.Close()
+	sess := NewPingSession("sess-batch", "u1", "admin", "admin", "127.0.0.1", eng, db.DefaultGuardrails)
+	defer sess.Stop()
+
+	if _, err := sess.SetHosts("127.0.0.1 A\n127.0.0.2 B\n127.0.0.3 C\n127.0.0.4 D", nil); err != nil {
+		t.Fatalf("SetHosts: %v", err)
+	}
+	ids := make([]string, 0, 4)
+	for _, hs := range sess.hosts {
+		ids = append(ids, hs.item.ID)
+	}
+	ms := 5.0
+	for _, id := range ids {
+		sess.recordProbe(id, "2026-12-15T00:00:00Z", ProbeResult{ResolvedIP: "127.0.0.1", ReplyIP: "127.0.0.1", PingMs: &ms, Status: "Succeeded", Succeeded: true})
+	}
+
+	var mu sync.Mutex
+	sent := 0
+	_, _ = sess.AttachClient(func(OutboundMsg) { mu.Lock(); sent++; mu.Unlock() }, func() {})
+	snapshots := func() int { mu.Lock(); defer mu.Unlock(); n := sent; sent = 0; return n }
+	snapshots()
+
+	if n := sess.ResetHostsStats([]string{ids[0], ids[1], "missing"}); n != 2 {
+		t.Fatalf("expected 2 hosts reset, got %d", n)
+	}
+	if got := snapshots(); got != 1 {
+		t.Fatalf("expected one snapshot for a batch reset, got %d", got)
+	}
+	sess.mu.Lock()
+	if sess.hostIndex[ids[0]].item.SucceedCount != 0 || sess.hostIndex[ids[2]].item.SucceedCount != 1 {
+		sess.mu.Unlock()
+		t.Fatal("expected only the listed hosts to be reset")
+	}
+	sess.selectedHostID = ids[1]
+	sess.mu.Unlock()
+
+	if n := sess.RemoveHosts([]string{ids[0], ids[1], ids[1], "missing"}); n != 2 {
+		t.Fatalf("expected 2 hosts removed, got %d", n)
+	}
+	if got := snapshots(); got != 1 {
+		t.Fatalf("expected one snapshot for a batch remove, got %d", got)
+	}
+	if sess.HostCount() != 2 {
+		t.Fatalf("expected 2 remaining hosts, got %d", sess.HostCount())
+	}
+	sess.mu.Lock()
+	selected := sess.selectedHostID
+	sess.mu.Unlock()
+	if selected != ids[2] {
+		t.Fatalf("expected selection to move to the first remaining host, got %q", selected)
+	}
+
+	if n := sess.RemoveHosts([]string{"missing"}); n != 0 || snapshots() != 0 {
+		t.Fatal("expected no removal and no snapshot for unknown IDs")
 	}
 }
