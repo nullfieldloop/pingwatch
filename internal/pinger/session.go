@@ -57,26 +57,26 @@ type PingSession struct {
 	engine     *Engine
 	guardrails func() db.Guardrails
 
-	mu              sync.Mutex
-	running         bool
-	options         PingOptions
-	hosts           []*hostState
-	hostIndex       map[string]*hostState
-	selectedHostID  string
-	parseSummary    string
-	listGen         uint64
-	nextHostSeq     uint64
-	nextRecID       int64
-	runCancel       context.CancelFunc
-	ptrCancel       context.CancelFunc
-	graceTimer      *time.Timer
-	dirtyHosts      map[string]struct{}
-	pendingDeltas   map[string][]PingRecord
-	clientID        uint64
-	detachedAt      time.Time
-	sendFn          func(OutboundMsg)
-	closeFn         func()
-	onGraceExpired  func()
+	mu             sync.Mutex
+	running        bool
+	options        PingOptions
+	hosts          []*hostState
+	hostIndex      map[string]*hostState
+	selectedHostID string
+	parseSummary   string
+	listGen        uint64
+	nextHostSeq    uint64
+	nextRecID      int64
+	runCancel      context.CancelFunc
+	ptrCancel      context.CancelFunc
+	graceTimer     *time.Timer
+	dirtyHosts     map[string]struct{}
+	pendingDeltas  map[string][]PingRecord
+	clientID       uint64
+	detachedAt     time.Time
+	sendFn         func(OutboundMsg)
+	closeFn        func()
+	onGraceExpired func()
 }
 
 func NewPingSession(id, userID, username, role, clientIP string, engine *Engine, guardrails func() db.Guardrails) *PingSession {

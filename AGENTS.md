@@ -15,6 +15,8 @@
 
 ## 3. Release & Tagging Discipline
 - Use SemVer tags:
-  - Minor bump (`v0.X.0-beta.N`) for new features; patch bump (`v0.X.Y-beta.N`) for bugfix-only releases.
-  - Beta tags (`-beta*`) publish `:beta` + GitLab Release without moving `:latest`.
-  - Promote to a stable tag (`v0.X.0`, updating `:latest` + GitLab Release) only after beta CI and verification pass.
+  - Minor bump (`vX.Y.0-beta.N`) for new features; patch bump (`vX.Y.Z-beta.N`) for bugfix-only releases (the current line is `v1.x`, e.g. `v1.2.0-beta.1`).
+  - Beta tags (`-beta*`) publish the versioned and `:beta` images to GHCR and a GitHub pre-release with SBOMs, without moving `:latest`.
+  - Promote to a stable tag (`vX.Y.Z`, moving `:latest`) only after beta CI and verification pass, and only when the maintainer asks for it.
+  - Tags are mirrored to GitLab, where the tag pipeline publishes the GitLab image and Release.
+- Keep Go code `gofmt`-clean; CI fails on unformatted files.

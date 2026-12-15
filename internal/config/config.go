@@ -11,24 +11,24 @@ import (
 )
 
 type Config struct {
-	ListenAddr        string
-	TLSEnabled        bool
-	TLSListenAddr     string
-	TLSPublicPort     string
-	TLSCertFile       string
-	TLSKeyFile        string
-	TLSAutoSelfSigned bool
-	TLSHosts          []string
-	TLSRedirectHTTP   bool
-	DataDir           string
-	AppSecretKey      string
-	TrustProxyHeaders bool
+	ListenAddr               string
+	TLSEnabled               bool
+	TLSListenAddr            string
+	TLSPublicPort            string
+	TLSCertFile              string
+	TLSKeyFile               string
+	TLSAutoSelfSigned        bool
+	TLSHosts                 []string
+	TLSRedirectHTTP          bool
+	DataDir                  string
+	AppSecretKey             string
+	TrustProxyHeaders        bool
 	BootstrapAdminUsr        string
 	BootstrapAdminPwd        string
 	ForceAdminPasswordChange bool
 	AuthMode                 string
-	LDAPConfigLocked  bool
-	LDAP              LDAPEnvDefaults
+	LDAPConfigLocked         bool
+	LDAP                     LDAPEnvDefaults
 }
 
 type LDAPEnvDefaults struct {
@@ -109,23 +109,23 @@ func Load() (*Config, error) {
 	listeners := listenersFromEnv()
 
 	return &Config{
-		ListenAddr:        listeners.ListenAddr,
-		TLSEnabled:        listeners.TLSEnabled,
-		TLSListenAddr:     listeners.TLSListenAddr,
-		TLSPublicPort:     strings.TrimPrefix(strings.TrimSpace(os.Getenv("TLS_PUBLIC_PORT")), ":"),
-		TLSCertFile:       strings.TrimSpace(os.Getenv("TLS_CERT_FILE")),
-		TLSKeyFile:        strings.TrimSpace(os.Getenv("TLS_KEY_FILE")),
-		TLSAutoSelfSigned: getEnvBool("TLS_AUTO_SELF_SIGNED", true),
-		TLSHosts:          splitCSV(os.Getenv("TLS_HOSTS")),
-		TLSRedirectHTTP:   getEnvBool("TLS_REDIRECT_HTTP", true),
-		DataDir:           dataDir,
-		AppSecretKey:      secret,
-		TrustProxyHeaders: getEnvBool("TRUST_PROXY_HEADERS", false),
+		ListenAddr:               listeners.ListenAddr,
+		TLSEnabled:               listeners.TLSEnabled,
+		TLSListenAddr:            listeners.TLSListenAddr,
+		TLSPublicPort:            strings.TrimPrefix(strings.TrimSpace(os.Getenv("TLS_PUBLIC_PORT")), ":"),
+		TLSCertFile:              strings.TrimSpace(os.Getenv("TLS_CERT_FILE")),
+		TLSKeyFile:               strings.TrimSpace(os.Getenv("TLS_KEY_FILE")),
+		TLSAutoSelfSigned:        getEnvBool("TLS_AUTO_SELF_SIGNED", true),
+		TLSHosts:                 splitCSV(os.Getenv("TLS_HOSTS")),
+		TLSRedirectHTTP:          getEnvBool("TLS_REDIRECT_HTTP", true),
+		DataDir:                  dataDir,
+		AppSecretKey:             secret,
+		TrustProxyHeaders:        getEnvBool("TRUST_PROXY_HEADERS", false),
 		BootstrapAdminUsr:        getEnv("BOOTSTRAP_ADMIN_USER", "admin"),
 		BootstrapAdminPwd:        strings.TrimSpace(os.Getenv("BOOTSTRAP_ADMIN_PASSWORD")),
 		ForceAdminPasswordChange: getEnvBool("FORCE_ADMIN_PASSWORD_CHANGE", false),
 		AuthMode:                 getEnv("AUTH_MODE", "local"),
-		LDAPConfigLocked:  getEnvBool("LDAP_CONFIG_LOCKED", false),
+		LDAPConfigLocked:         getEnvBool("LDAP_CONFIG_LOCKED", false),
 		LDAP: LDAPEnvDefaults{
 			URL:             strings.TrimSpace(os.Getenv("LDAP_URL")),
 			StartTLS:        getEnvBool("LDAP_STARTTLS", false),

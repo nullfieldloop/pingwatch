@@ -38,7 +38,7 @@ func startMockLDAPServer(t *testing.T) *mockLDAPServer {
 	s := &mockLDAPServer{
 		ln: ln,
 		passwords: map[string]string{
-			"cn=svc,dc=example,dc=com":            "svc-secret",
+			"cn=svc,dc=example,dc=com":             "svc-secret",
 			"uid=alice,ou=users,dc=example,dc=com": "alice-pass",
 			"uid=bob,ou=users,dc=example,dc=com":   "bob-pass",
 			"uid=eve,ou=users,dc=example,dc=com":   "eve-pass",
