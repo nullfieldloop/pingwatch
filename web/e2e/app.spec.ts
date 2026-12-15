@@ -103,6 +103,11 @@ test.describe('PingWatch E2E', () => {
     await page.getByRole('button', { name: 'Apply Hosts' }).click();
     await expect(page.getByText('Context Host')).toBeVisible({ timeout: 10_000 });
 
+    // Selecting a host shows its summary (including jitter) in the detail pane
+    await page.getByText('Context Host').click();
+    await expect(page.getByText('Jitter:')).toBeVisible();
+    await expect(page.getByTestId('detail-history')).toBeVisible();
+
     // Right-click row opens context menu; Escape closes it
     await page.getByText('Context Host').click({ button: 'right' });
     await expect(page.getByRole('menuitem', { name: 'Copy Hostname / URL' })).toBeVisible();

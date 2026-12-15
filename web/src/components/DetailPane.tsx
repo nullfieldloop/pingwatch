@@ -1,9 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Trash2 } from 'lucide-react';
 import { HostItem, PingRecord } from '../types';
 import { buildHistoryDisplayRows } from '../utils/export';
 import { fmtMs, fmtPct, fmtTime } from '../utils/format';
 import { LatencySparkline } from './LatencySparkline';
+
+const ROW_HEIGHT = 28;
+const OVERSCAN_ROWS = 15;
 
 interface Props {
   host: HostItem | null;
@@ -28,6 +32,14 @@ export const DetailPane: React.FC<Props> = ({
     () => buildHistoryDisplayRows(history, groupConsecutive, filter),
     [history, groupConsecutive, filter],
   );
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: OVERSCAN_ROWS,
+    initialRect: { width: 1280, height: 300 },
+  });
 
   if (!host) {
     return (
@@ -40,13 +52,24 @@ export const DetailPane: React.FC<Props> = ({
   const displayName =
     host.resolved_hostname && host.resolved_hostname !== host.host_name ? host.resolved_hostname : host.host_name;
   const displayIP = host.ip_address || host.host_name;
+  const isWeb = (host.protocol === 'http' || host.protocol === 'https') && Boolean(host.url);
+  const headerLabel = isWeb ? host.url! : host.protocol === 'tcp' ? `${displayName}:${host.port}` : displayName;
+
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;
+  const paddingBottom =
+    virtualItems.length > 0 ? Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end) : 0;
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-slate-950">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-            {host.protocol === 'tcp' ? `${displayName}:${host.port}` : displayName}
+          <div
+            className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[28rem]"
+            title={headerLabel}
+          >
+            {headerLabel}
           </div>
           {displayIP && displayIP !== displayName && (
             <span className="font-mono text-[11px] text-slate-500">({displayIP})</span>
@@ -55,6 +78,7 @@ export const DetailPane: React.FC<Props> = ({
             <span>Avg: <strong>{fmtMs(host.avg_ping_ms) || '-'} ms</strong></span>
             <span>Min: <strong>{fmtMs(host.min_ping_ms) || '-'}</strong></span>
             <span>Max: <strong>{fmtMs(host.max_ping_ms) || '-'}</strong></span>
+            <span>Jitter: <strong>{fmtMs(host.jitter_ms) || '-'} ms</strong></span>
             <span>Loss: <strong>{fmtPct(host.failed_percent)}</strong></span>
           </div>
         </div>
@@ -88,7 +112,7 @@ export const DetailPane: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div ref={scrollRef} className="flex-1 overflow-auto" data-testid="detail-history">
         <table className="w-full border-collapse text-xs">
           <thead className="sticky top-0 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
             <tr>
@@ -108,19 +132,35 @@ export const DetailPane: React.FC<Props> = ({
                 </td>
               </tr>
             ) : (
-              rows.map((r) => (
-                <tr key={r.key} className="h-7 border-b border-slate-100 dark:border-slate-900 hover:bg-slate-50 dark:hover:bg-slate-900/60">
-                  <td className="px-2.5 py-1 font-mono whitespace-nowrap">
-                    <span className={`inline-block h-2 w-2 rounded-full mr-2 ${r.succeeded ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                    {fmtTime(r.sent_on)}
-                  </td>
-                  <td className="px-2.5 py-1 font-mono">{r.reply_ip}</td>
-                  <td className="px-2.5 py-1 font-mono tabular-nums text-right">{fmtMs(r.ping_ms)}</td>
-                  <td className="px-2.5 py-1 font-mono tabular-nums text-right">{r.ttl ?? ''}</td>
-                  <td className={`px-2.5 py-1 ${r.succeeded ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>{r.status}</td>
-                  <td className="px-2.5 py-1 font-mono tabular-nums text-right">{r.pings_count}</td>
-                </tr>
-              ))
+              <>
+                {paddingTop > 0 && (
+                  <tr aria-hidden="true" style={{ height: `${paddingTop}px` }}>
+                    <td colSpan={6} className="p-0 border-0" />
+                  </tr>
+                )}
+                {virtualItems.map((vRow) => {
+                  const r = rows[vRow.index];
+                  if (!r) return null;
+                  return (
+                    <tr key={r.key} className="h-7 border-b border-slate-100 dark:border-slate-900 hover:bg-slate-50 dark:hover:bg-slate-900/60">
+                      <td className="px-2.5 py-1 font-mono whitespace-nowrap">
+                        <span className={`inline-block h-2 w-2 rounded-full mr-2 ${r.succeeded ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                        {fmtTime(r.sent_on)}
+                      </td>
+                      <td className="px-2.5 py-1 font-mono">{r.reply_ip}</td>
+                      <td className="px-2.5 py-1 font-mono tabular-nums text-right">{fmtMs(r.ping_ms)}</td>
+                      <td className="px-2.5 py-1 font-mono tabular-nums text-right">{r.ttl ?? ''}</td>
+                      <td className={`px-2.5 py-1 ${r.succeeded ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>{r.status}</td>
+                      <td className="px-2.5 py-1 font-mono tabular-nums text-right">{r.pings_count}</td>
+                    </tr>
+                  );
+                })}
+                {paddingBottom > 0 && (
+                  <tr aria-hidden="true" style={{ height: `${paddingBottom}px` }}>
+                    <td colSpan={6} className="p-0 border-0" />
+                  </tr>
+                )}
+              </>
             )}
           </tbody>
         </table>
