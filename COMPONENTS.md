@@ -88,8 +88,11 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `actions/checkout@v7` | `ci.yml`, `dependabot-pr.yml`, `release.yml`, `security.yml` | Repository checkout |
 | `actions/setup-go@v7` | `ci.yml` | Go toolchain setup |
 | `actions/setup-node@v7` | `ci.yml`, `security.yml` | Node.js toolchain setup and npm cache |
+| `actions/upload-artifact@v7` | `ci.yml` | Keep Playwright traces from failed UI test runs |
+| `anchore/sbom-action@v0` | `release.yml` | SPDX SBOMs (image and source) attached to each GitHub Release |
 | `docker/build-push-action@v7` | `release.yml` | Multi-arch image build and push |
 | `docker/login-action@v4` | `release.yml` | GHCR container registry authentication |
+| `docker/metadata-action@v6` | `release.yml` | OCI image labels and index annotations (version, revision, source) |
 | `docker/setup-buildx-action@v4` | `release.yml` | Docker Buildx setup |
 | `docker/setup-qemu-action@v4` | `release.yml` | Multi-arch QEMU emulation (`amd64`, `arm64`) |
 | `github/codeql-action/upload-sarif@v4` | `security.yml` | Upload Trivy image results to GitHub code scanning |

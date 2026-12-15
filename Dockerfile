@@ -21,6 +21,11 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/pingwat
 
 # Stage 3: Minimal non-root runtime image
 FROM alpine:3.25
+LABEL org.opencontainers.image.title="PingWatch" \
+      org.opencontainers.image.description="Self-hosted multi-user web app for continuous multi-host ping and latency monitoring" \
+      org.opencontainers.image.source="https://github.com/nullfieldloop/pingwatch" \
+      org.opencontainers.image.url="https://github.com/nullfieldloop/pingwatch" \
+      org.opencontainers.image.licenses="Elastic-2.0"
 RUN apk add --no-cache ca-certificates iputils-ping libcap tzdata \
     && addgroup -g 1000 -S appuser \
     && adduser -u 1000 -S -G appuser -h /data appuser \
