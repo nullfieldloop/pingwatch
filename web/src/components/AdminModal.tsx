@@ -31,9 +31,11 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
   const [tab, setTab] = useState<'users' | 'sessions' | 'settings' | 'audit'>('users');
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
-  const [newUser, setNewUser] = useState({ username: '', display_name: '', password: '', role: 'user' });
+  const emptyNewUser = { username: '', display_name: '', password: '', role: 'user', must_change_password: true };
+  const [newUser, setNewUser] = useState(emptyNewUser);
   const [resetTarget, setResetTarget] = useState<AuthUser | null>(null);
   const [resetPwd, setResetPwd] = useState('');
+  const [resetMustChange, setResetMustChange] = useState(true);
 
   const [authCfg, setAuthCfg] = useState<AuthConfigMasked | null>(null);
   const [guardrails, setGuardrails] = useState<Guardrails | null>(null);
@@ -115,7 +117,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
     setMsg('');
     try {
       await apiFetch('/api/admin/users', { method: 'POST', body: JSON.stringify(newUser) });
-      setNewUser({ username: '', display_name: '', password: '', role: 'user' });
+      setNewUser(emptyNewUser);
       await loadUsers();
       setMsg('User created.');
     } catch (err) {
@@ -149,8 +151,16 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
     if (!resetTarget || resetPwd.length < 8) return;
     setMsg('');
     try {
-      await apiFetch(`/api/admin/users/${resetTarget.id}`, { method: 'PATCH', body: JSON.stringify({ password: resetPwd }) });
-      setMsg(`Password updated for ${resetTarget.username}.`);
+      await apiFetch(`/api/admin/users/${resetTarget.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ password: resetPwd, must_change_password: resetMustChange }),
+      });
+      await loadUsers();
+      setMsg(
+        resetMustChange
+          ? `Password updated for ${resetTarget.username}. They must change it at next login.`
+          : `Password updated for ${resetTarget.username}.`,
+      );
       setResetTarget(null);
       setResetPwd('');
     } catch (err) {
@@ -283,7 +293,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
 
           {tab === 'users' && (
             <div className="space-y-4">
-              <form onSubmit={createUser} className="grid grid-cols-5 gap-2 items-end p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+              <form onSubmit={createUser} className="grid grid-cols-6 gap-2 items-center p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                 <input placeholder="Username" required value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
                 <input placeholder="Display Name" value={newUser.display_name} onChange={(e) => setNewUser({ ...newUser, display_name: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
                 <input type="password" placeholder="Password (min 8)" required minLength={8} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} className="rounded-sm border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5" />
@@ -291,6 +301,10 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                   <option value="user">User</option>
                   <option value="admin">Admin</option>
                 </select>
+                <label className="flex items-center gap-1.5 text-xs" title="The user must choose a new password before using PingWatch">
+                  <input type="checkbox" checked={newUser.must_change_password} onChange={(e) => setNewUser({ ...newUser, must_change_password: e.target.checked })} />
+                  Require password change on next login
+                </label>
                 <button type="submit" className="px-3 py-1.5 rounded-sm bg-blue-600 hover:bg-blue-500 text-white font-medium">Add Local User</button>
               </form>
 
@@ -306,6 +320,10 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                     onChange={(e) => setResetPwd(e.target.value)}
                     className="rounded-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1"
                   />
+                  <label className="flex items-center gap-1.5 text-xs">
+                    <input type="checkbox" checked={resetMustChange} onChange={(e) => setResetMustChange(e.target.checked)} />
+                    Require password change on next login
+                  </label>
                   <button type="submit" className="px-3 py-1 rounded-sm bg-blue-600 text-white font-medium">Save</button>
                   <button type="button" onClick={() => { setResetTarget(null); setResetPwd(''); }} className="px-2 py-1 rounded-sm border border-slate-300 dark:border-slate-700">Cancel</button>
                 </form>
@@ -343,6 +361,9 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                         <span className={u.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}>
                           {u.enabled ? 'Enabled' : 'Disabled'}
                         </span>
+                        {u.must_change_password && (
+                          <span className="block text-[10px] text-amber-600 dark:text-amber-400">Password change pending</span>
+                        )}
                       </td>
                       <td className="font-mono text-[11px]">{fmtTime(u.last_login_at)}</td>
                       <td className="text-right">
@@ -351,7 +372,7 @@ export const AdminModal: React.FC<Props> = ({ onClose }) => {
                             {u.enabled ? 'Disable' : 'Enable'}
                           </button>
                           {u.auth_source === 'local' && (
-                            <button onClick={() => { setResetTarget(u); setResetPwd(''); }} title="Reset password" className="p-1 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <button onClick={() => { setResetTarget(u); setResetPwd(''); setResetMustChange(true); }} title="Reset password" className="p-1 rounded-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                               <KeyRound className="h-3.5 w-3.5" />
                             </button>
                           )}
