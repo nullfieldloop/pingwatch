@@ -63,7 +63,7 @@ func maskAuthConfig(c db.AuthConfig) AuthConfigMasked {
 
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.db.Query(
-		`SELECT id, username, display_name, role, auth_source, enabled, created_at, last_login_at
+		`SELECT id, username, display_name, role, auth_source, enabled, must_change_password, created_at, last_login_at
 		 FROM users ORDER BY role ASC, username ASC`,
 	)
 	if err != nil {
@@ -75,13 +75,14 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	users := make([]auth.User, 0)
 	for rows.Next() {
 		var u auth.User
-		var enabled int
+		var enabled, mustChange int
 		var lastLogin sql.NullString
-		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.AuthSource, &enabled, &u.CreatedAt, &lastLogin); err != nil {
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.AuthSource, &enabled, &mustChange, &u.CreatedAt, &lastLogin); err != nil {
 			writeInternalError(w, "failed to read user row", err)
 			return
 		}
 		u.Enabled = enabled == 1
+		u.MustChangePassword = mustChange == 1
 		if lastLogin.Valid {
 			v := lastLogin.String
 			u.LastLoginAt = &v
@@ -98,6 +99,8 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		DisplayName string `json:"display_name"`
 		Password    string `json:"password"`
 		Role        string `json:"role"`
+		// MustChangePassword forces a password change at the user's next login.
+		MustChangePassword bool `json:"must_change_password"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -132,11 +135,13 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		AuthSource:  "local",
 		Enabled:     true,
 		CreatedAt:   now,
+
+		MustChangePassword: req.MustChangePassword,
 	}
 	_, err = s.db.Exec(
-		`INSERT INTO users (id, username, display_name, password_hash, role, auth_source, enabled, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, 'local', 1, ?, ?)`,
-		u.ID, u.Username, u.DisplayName, hash, u.Role, now, now,
+		`INSERT INTO users (id, username, display_name, password_hash, role, auth_source, enabled, must_change_password, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, 'local', 1, ?, ?, ?)`,
+		u.ID, u.Username, u.DisplayName, hash, u.Role, boolInt(u.MustChangePassword), now, now,
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
@@ -147,7 +152,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clientIP := auth.ClientIP(r, s.cfg.TrustProxyHeaders)
-	s.auditor.Record(actor.ID, actor.Username, actor.Role, clientIP, "user_create", "", "Created local user "+u.Username, map[string]any{"target_user_id": u.ID, "role": u.Role})
+	s.auditor.Record(actor.ID, actor.Username, actor.Role, clientIP, "user_create", "", "Created local user "+u.Username, map[string]any{"target_user_id": u.ID, "role": u.Role, "must_change_password": u.MustChangePassword})
 	writeJSON(w, http.StatusCreated, map[string]any{"user": u})
 }
 
@@ -155,11 +160,11 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	actor := auth.UserFromContext(r.Context())
 	id := chi.URLParam(r, "id")
 	var u auth.User
-	var enabled int
+	var enabled, mustChange int
 	var lastLogin sql.NullString
 	err := s.db.QueryRow(
-		`SELECT id, username, display_name, role, auth_source, enabled, created_at, last_login_at FROM users WHERE id = ?`, id,
-	).Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.AuthSource, &enabled, &u.CreatedAt, &lastLogin)
+		`SELECT id, username, display_name, role, auth_source, enabled, must_change_password, created_at, last_login_at FROM users WHERE id = ?`, id,
+	).Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.AuthSource, &enabled, &mustChange, &u.CreatedAt, &lastLogin)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "user not found")
 		return
@@ -168,6 +173,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u.Enabled = enabled == 1
+	u.MustChangePassword = mustChange == 1
 	if lastLogin.Valid {
 		v := lastLogin.String
 		u.LastLoginAt = &v
@@ -178,6 +184,8 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		Role        *string `json:"role"`
 		Enabled     *bool   `json:"enabled"`
 		Password    *string `json:"password"`
+		// MustChangePassword sets or clears the forced password change at next login.
+		MustChangePassword *bool `json:"must_change_password"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -203,6 +211,15 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		u.Enabled = *req.Enabled
 	}
+	requirePasswordChange := false
+	if req.MustChangePassword != nil {
+		if u.AuthSource != "local" {
+			writeError(w, http.StatusBadRequest, "cannot require a password change for LDAP user")
+			return
+		}
+		requirePasswordChange = *req.MustChangePassword && !u.MustChangePassword
+		u.MustChangePassword = *req.MustChangePassword
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	enInt := 0
@@ -224,15 +241,15 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 			writeInternalError(w, "failed to hash password", err)
 			return
 		}
-		_, err = s.db.Exec(`UPDATE users SET display_name=?, role=?, enabled=?, password_hash=?, updated_at=? WHERE id=?`,
-			u.DisplayName, u.Role, enInt, hash, now, u.ID)
+		_, err = s.db.Exec(`UPDATE users SET display_name=?, role=?, enabled=?, must_change_password=?, password_hash=?, updated_at=? WHERE id=?`,
+			u.DisplayName, u.Role, enInt, boolInt(u.MustChangePassword), hash, now, u.ID)
 		if err != nil {
 			writeInternalError(w, "failed to update user", err)
 			return
 		}
 	} else {
-		_, err = s.db.Exec(`UPDATE users SET display_name=?, role=?, enabled=?, updated_at=? WHERE id=?`,
-			u.DisplayName, u.Role, enInt, now, u.ID)
+		_, err = s.db.Exec(`UPDATE users SET display_name=?, role=?, enabled=?, must_change_password=?, updated_at=? WHERE id=?`,
+			u.DisplayName, u.Role, enInt, boolInt(u.MustChangePassword), now, u.ID)
 		if err != nil {
 			writeInternalError(w, "failed to update user", err)
 			return
@@ -245,10 +262,14 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = s.db.Exec(`DELETE FROM auth_sessions WHERE user_id = ?`, u.ID)
 		s.sessions.CloseUserSessions(u.ID, reason)
+	} else if requirePasswordChange {
+		// Keep the login so the user can change their password, but stop any live
+		// ping session: an open WebSocket would otherwise outlive the restriction.
+		s.sessions.CloseUserSessions(u.ID, "password_change_required")
 	}
 
 	clientIP := auth.ClientIP(r, s.cfg.TrustProxyHeaders)
-	s.auditor.Record(actor.ID, actor.Username, actor.Role, clientIP, "user_update", "", "Updated user "+u.Username, map[string]any{"target_user_id": u.ID, "role": u.Role, "enabled": u.Enabled})
+	s.auditor.Record(actor.ID, actor.Username, actor.Role, clientIP, "user_update", "", "Updated user "+u.Username, map[string]any{"target_user_id": u.ID, "role": u.Role, "enabled": u.Enabled, "must_change_password": u.MustChangePassword, "password_reset": passwordReset})
 	writeJSON(w, http.StatusOK, map[string]any{"user": u})
 }
 
@@ -532,4 +553,11 @@ func (s *Server) handleRevokeSession(w http.ResponseWriter, r *http.Request) {
 		"session_prefix": prefix,
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
