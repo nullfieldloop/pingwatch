@@ -100,6 +100,20 @@ export const PingOptionsModal: React.FC<Props> = ({ options, guardrails, onClose
             <input type="checkbox" checked={form.reverse_dns} onChange={(e) => setForm({ ...form, reverse_dns: e.target.checked })} />
             <span>Reverse DNS (PTR) lookup for scanned subnets and IP addresses</span>
           </label>
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={Boolean(form.http_skip_tls_verify)}
+              onChange={(e) => setForm({ ...form, http_skip_tls_verify: e.target.checked })}
+            />
+            <span>
+              Skip TLS certificate verification for HTTPS probes
+              <span className="block text-[11px] text-slate-500">
+                For internal hosts with self-signed certificates only. Expired or mismatched certificates will no longer be reported.
+              </span>
+            </span>
+          </label>
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
             <button onClick={onClose} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700">Cancel</button>
             <button
