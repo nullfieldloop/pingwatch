@@ -103,8 +103,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | Image | Used by | Purpose |
 | :--- | :--- | :--- |
 | `aquasec/trivy:latest` | `.github/workflows/ci.yml`, `.gitlab-ci.yml` | Filesystem vulnerability scan |
-| `docker:27` | `.gitlab-ci.yml` | GitLab mirror image release client |
-| `docker:27-dind` | `.gitlab-ci.yml` | GitLab mirror Docker-in-Docker build service |
+| `gcr.io/kaniko-project/executor:v1.23.2-debug` | `.gitlab-ci.yml` | GitLab mirror image build and push (Kaniko, no Docker-in-Docker) |
 | `golang:1.26-alpine` | `.gitlab-ci.yml` | GitLab mirror Go test and build |
 | `node:26-alpine` | `.gitlab-ci.yml` | GitLab mirror frontend build |
 | `python:3.12-alpine` | `.gitlab-ci.yml` | GitLab mirror `COMPONENTS.md` freshness check |

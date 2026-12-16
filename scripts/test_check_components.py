@@ -60,7 +60,7 @@ class WriteModeTest(unittest.TestCase):
 
         self.sub("Dockerfile", r"^FROM alpine:\S+", "FROM alpine:9.99")
         self.sub(".github/workflows/release.yml", r"docker/login-action@\S+", "docker/login-action@v99")
-        self.sub(".gitlab-ci.yml", r"(?m)^(\s*image: )docker:\d+$", r"\1docker:99")
+        self.sub(".gitlab-ci.yml", r"(?m)^(\s*image: )python:3\.12-alpine$", r"\1python:3.99-alpine")
 
         self.assertEqual(self.run_cli(), 1, "check should flag the drift")
         self.assertEqual(self.run_cli("--write"), 0)
@@ -70,8 +70,7 @@ class WriteModeTest(unittest.TestCase):
         self.assertIn("| `github.com/google/uuid` | `v1.7.0` | UUID generation for sessions and entities |", doc)
         self.assertIn("| `runtime` | `alpine:9.99` | Minimal non-root production runtime image |", doc)
         self.assertIn("| `docker/login-action@v99` | `release.yml` | GHCR container registry authentication |", doc)
-        self.assertIn("| `docker:99` | `.gitlab-ci.yml` | GitLab mirror image release client |", doc)
-        self.assertIn("| `docker:27-dind` | `.gitlab-ci.yml` | GitLab mirror Docker-in-Docker build service |", doc)
+        self.assertIn("| `python:3.99-alpine` | `.gitlab-ci.yml` | GitLab mirror `COMPONENTS.md` freshness check |", doc)
         self.assertIn(f"| `left-pad` | `^1.3.0` | {cc.NEW_PURPOSE} |", doc)
         self.assertNotIn(f"| `{removed}` |", doc)
         self.assertEqual(doc.count("docker/login-action@"), 1)
