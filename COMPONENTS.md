@@ -37,7 +37,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@tanstack/react-virtual` | `^3.14.32` | Virtualized scrolling for host and history tables |
+| `@tanstack/react-virtual` | `^3.15.0` | Virtualized scrolling for host and history tables |
 | `lucide-react` | `^0.460.0` | UI icon library |
 | `react` | `^19.3.1` | Frontend UI library |
 | `react-dom` | `^19.3.1` | React DOM renderer |
@@ -48,9 +48,9 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
-| `@playwright/test` | `^1.65.2` | End-to-end browser testing |
+| `@playwright/test` | `^1.66.0` | End-to-end browser testing |
 | `@tailwindcss/vite` | `^4.3.5` | Tailwind CSS v4 Vite plugin (replaces PostCSS + autoprefixer) |
-| `@types/react` | `^19.3.3` | TypeScript definitions for React |
+| `@types/react` | `^19.3.4` | TypeScript definitions for React |
 | `@types/react-dom` | `^19.3.0` | TypeScript definitions for React DOM |
 | `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
 | `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
