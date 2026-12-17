@@ -55,7 +55,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
 | `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
 | `typescript` | `^7.0.2` | TypeScript compiler and typechecker |
-| `vite` | `^8.4.2` | Frontend bundler and dev server |
+| `vite` | `^8.4.3` | Frontend bundler and dev server |
 | `vitest` | `^5.1.2` | Frontend unit test runner |
 
 > Transitive npm packages are locked in `web/package-lock.json` and audited via `npm audit`.
