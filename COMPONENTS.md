@@ -38,7 +38,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | Package | Version | Purpose |
 | :--- | :--- | :--- |
 | `@tanstack/react-virtual` | `^3.14.32` | Virtualized scrolling for host and history tables |
-| `lucide-react` | `^0.460.0` | UI icon library |
+| `lucide-react` | `^1.91.0` | UI icon library |
 | `react` | `^19.3.1` | Frontend UI library |
 | `react-dom` | `^19.3.1` | React DOM renderer |
 
