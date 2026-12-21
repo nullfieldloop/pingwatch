@@ -21,7 +21,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/pingwat
 
 # Stage 3: Minimal non-root runtime image
 FROM alpine:3.25
-RUN apk add --no-cache ca-certificates iputils-ping libcap tzdata \
+# Upgrade base packages so fixes reach the image before the alpine tag is rebuilt.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates iputils-ping libcap tzdata \
     && addgroup -g 1000 -S appuser \
     && adduser -u 1000 -S -G appuser -h /data appuser \
     && mkdir -p /data \
