@@ -26,7 +26,9 @@ LABEL org.opencontainers.image.title="PingWatch" \
       org.opencontainers.image.source="https://github.com/nullfieldloop/pingwatch" \
       org.opencontainers.image.url="https://github.com/nullfieldloop/pingwatch" \
       org.opencontainers.image.licenses="Elastic-2.0"
-RUN apk add --no-cache ca-certificates iputils-ping libcap tzdata \
+# Upgrade base packages so fixes reach the image before the alpine tag is rebuilt.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates iputils-ping libcap tzdata \
     && addgroup -g 1000 -S appuser \
     && adduser -u 1000 -S -G appuser -h /data appuser \
     && mkdir -p /data \
