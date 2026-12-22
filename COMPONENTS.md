@@ -25,8 +25,8 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `github.com/go-ldap/ldap/v3` | `v3.4.15` | LDAP / Active Directory authentication |
 | `github.com/google/uuid` | `v1.6.0` | UUID generation for sessions and entities |
 | `github.com/gorilla/websocket` | `v1.5.4-0.20250319132907-e064f32e3674` | WebSocket transport for live ping streaming |
-| `golang.org/x/crypto` | `v0.60.0` | Cryptographic primitives and password hashing |
-| `golang.org/x/net` | `v0.64.0` | ICMP and low-level network primitives |
+| `golang.org/x/crypto` | `v0.61.0` | Cryptographic primitives and password hashing |
+| `golang.org/x/net` | `v0.65.0` | ICMP and low-level network primitives |
 | `modernc.org/sqlite` | `v1.64.0` | Pure-Go embedded SQLite database driver |
 
 > Indirect Go dependencies are pinned with cryptographic checksums in `go.sum` and verified by `govulncheck ./...`.
@@ -55,7 +55,7 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
 | `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
 | `typescript` | `^7.0.2` | TypeScript compiler and typechecker |
-| `vite` | `^8.4.2` | Frontend bundler and dev server |
+| `vite` | `^8.4.3` | Frontend bundler and dev server |
 | `vitest` | `^5.1.2` | Frontend unit test runner |
 
 > Transitive npm packages are locked in `web/package-lock.json` and audited via `npm audit`.
