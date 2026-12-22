@@ -60,7 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the COMPONENTS.md commit to the PR branch
-      actions: write # approve the PR's CI run for the new head commit
+      actions: write # approve the PR's CI and Security runs for the new head commit
+      checks: read # find those runs through the commit's check suites
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,7 +70,7 @@ jobs:
       - name: Update COMPONENTS.md
         run: python3 scripts/check_components.py --write
 
-      - name: Commit and approve the PR's CI run
+      - name: Commit and approve the PR's CI and Security runs
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -87,20 +88,36 @@ jobs:
           git push origin "HEAD:${BRANCH}"
           sha="$(git rev-parse HEAD)"
 
-          # The push starts the PR's CI run, but the repo requires approval for runs triggered by
-          # outside actors (github-actions[bot] counts as one), so approve it here. Only the CI
-          # workflow is approved; this workflow re-running as github-actions[bot] would skip anyway.
-          for _ in $(seq 1 24); do
-            ids="$(gh api "repos/${REPO}/actions/runs?head_sha=${sha}&event=pull_request"               --jq '.workflow_runs[] | select(.name == "CI" and .conclusion == "action_required") | .id')"
-            if [ -n "$ids" ]; then
-              for id in $ids; do
-                gh api -X POST "repos/${REPO}/actions/runs/${id}/approve" >/dev/null                   && echo "Approved CI run ${id}."                   || echo "::warning::Could not approve CI run ${id}; approve it from the Actions tab."
-              done
-              break
-            fi
+          # The push starts the PR's CI and Security runs, but the repo requires approval for runs
+          # triggered by outside actors (github-actions[bot] counts as one), so approve them here.
+          # This workflow re-running as github-actions[bot] would skip anyway, so it is left alone.
+          # The REST run listings (by head_sha, branch or workflow) can omit a run that exists, so
+          # find the runs through the commit's check suites in GraphQL instead.
+          # shellcheck disable=SC2016 # $owner, $name and $sha are GraphQL variables, not shell ones.
+          query='query($owner:String!,$name:String!,$sha:GitObjectID!){repository(owner:$owner,name:$name){object(oid:$sha){... on Commit{checkSuites(first:50){nodes{conclusion workflowRun{databaseId workflow{name}}}}}}}}'
+          approved=""
+          for _ in $(seq 1 36); do
+            pending="$(gh api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -f sha="$sha" -f query="$query" \
+              --jq '.data.repository.object.checkSuites.nodes[]
+                | select(.conclusion == "ACTION_REQUIRED" and .workflowRun != null)
+                | select(.workflowRun.workflow.name == "CI" or .workflowRun.workflow.name == "Security")
+                | "\(.workflowRun.databaseId) \(.workflowRun.workflow.name)"')"
+            while read -r id name; do
+              [ -n "$id" ] || continue
+              case " $approved " in *" $name "*) continue ;; esac
+              if gh api -X POST "repos/${REPO}/actions/runs/${id}/approve" >/dev/null; then
+                echo "Approved ${name} run ${id}."
+                approved="$approved $name"
+              else
+                echo "::warning::Could not approve ${name} run ${id}; approve it from the Actions tab."
+              fi
+            done <<< "$pending"
+            case "$approved" in *CI*Security*|*Security*CI*) break ;; esac
             sleep 5
           done
-          [ -n "${ids:-}" ] || echo "::warning::No CI run awaiting approval appeared for ${sha}; check the Actions tab."
+          for name in CI Security; do
+            case " $approved " in *" $name "*) ;; *) echo "::warning::No ${name} run awaiting approval was found for ${sha}; check the Actions tab." ;; esac
+          done
 
           if grep -q "_New component; describe its purpose_" COMPONENTS.md; then
             echo "::notice file=COMPONENTS.md::New components were added with a placeholder purpose; fill them in before merging."
