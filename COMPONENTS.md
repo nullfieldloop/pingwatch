@@ -52,10 +52,10 @@ Freshness is enforced in CI by [`scripts/check_components.py`](scripts/check_com
 | `@tailwindcss/vite` | `^4.3.5` | Tailwind CSS v4 Vite plugin (replaces PostCSS + autoprefixer) |
 | `@types/react` | `^19.3.4` | TypeScript definitions for React |
 | `@types/react-dom` | `^19.3.0` | TypeScript definitions for React DOM |
-| `@vitejs/plugin-react` | `^6.3.1` | Vite React JSX & Fast Refresh plugin |
+| `@vitejs/plugin-react` | `^6.4.0` | Vite React JSX & Fast Refresh plugin |
 | `tailwindcss` | `^4.3.5` | Utility-first CSS framework |
 | `typescript` | `^7.0.2` | TypeScript compiler and typechecker |
-| `vite` | `^8.4.3` | Frontend bundler and dev server |
+| `vite` | `^8.4.6` | Frontend bundler and dev server |
 | `vitest` | `^5.1.2` | Frontend unit test runner |
 
 > Transitive npm packages are locked in `web/package-lock.json` and audited via `npm audit`.
